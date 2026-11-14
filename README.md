@@ -1,4 +1,4 @@
-# PawShop
+# Pawlivora
 
 PawShop is currently a prelaunch product-preview storefront. Payments, customer
 orders, address collection and inquiry submission are intentionally disabled
