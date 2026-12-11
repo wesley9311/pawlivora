@@ -8,19 +8,32 @@ on:
 permissions:
   contents: read
 
+# Cancel superseded PR validation only. Main pushes keep the complete run.
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+          # Root and nested commerce lockfiles both define the npm download set.
+          # Including both prevents the nested install from being rebuilt cold.
+          cache-dependency-path: |
+            package-lock.json
+            _commerce/package-lock.json
+      - run: npm ci --no-audit --no-fund --prefer-offline
       - run: npm run build
       - run: npm run check
-      - run: npm ci --prefix _commerce
+      - run: npm ci --prefix _commerce --no-audit --no-fund --prefer-offline
       - run: npm test --prefix _commerce
       - run: npm run check:types --prefix _commerce
       - run: npm run build:ci --prefix _commerce
