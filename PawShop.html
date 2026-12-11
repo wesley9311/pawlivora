@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https://i.ibb.co data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://pawlivora-products-us-west-1.oss-us-west-1.aliyuncs.com https://media.pawlivora.com; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>PawShop - Pet Supplies for Cats &amp; Dogs</title>
-<meta name="description" content="PawShop prelaunch product preview. Payments and customer orders are not open yet.">
+<meta name="description" content="Shop pet supplies for cats and dogs. Browse the live catalog and build a cart; checkout opens once payment is connected.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
 <link rel="stylesheet" href="assets/tailwind.css">
@@ -22,6 +22,8 @@
   .drawer.open { transform: translateX(0); }
   .modal { opacity: 0; pointer-events: none; transition: opacity 0.2s; }
   .modal.open { opacity: 1; pointer-events: auto; }
+  #accountPanel { width: min(792px, calc(100vw - 32px)); max-width: min(792px, calc(100vw - 32px)); height: min(978px, calc(100dvh - 32px)); max-height: min(978px, calc(100dvh - 32px)); flex: none; }
+  #accountScroll { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
   .toast { opacity: 0; pointer-events: none; transition: opacity 0.2s; }
   .toast.show { opacity: 1; }
   ::-webkit-scrollbar { width: 6px; }
@@ -30,6 +32,7 @@
   @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
   .spinner { border: 2px solid #e2e8f0; border-top: 2px solid #0f172a; border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  .hit { min-width: 44px; min-height: 44px; }
 </style>
 </head>
 <body class="bg-white text-slate-900">
@@ -37,7 +40,7 @@
 <!-- ===== Top Bar ===== -->
 <div class="bg-slate-900 text-white text-xs py-2 px-4">
   <div class="max-w-6xl mx-auto flex items-center justify-between">
-    <span data-i18n="topbar_note">Prelaunch preview — payments and orders are not open yet</span>
+    <span data-i18n="topbar_note">Shipping is calculated at checkout</span>
     <div class="flex items-center gap-3">
       <select id="langSelect" onchange="setLang(this.value)" class="bg-transparent text-white text-xs border-none cursor-pointer">
         <option value="en">English</option>
@@ -59,16 +62,20 @@
       </div>
       <div class="flex items-center gap-4">
         <div class="hidden sm:block">
-          <input type="text" id="searchInput" placeholder="Search products..." data-i18n-ph="search_ph" class="w-48 lg:w-64 px-4 py-2 bg-slate-50 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-slate-300" oninput="handleSearch()">
+          <input type="text" id="searchInput" placeholder="Search products..." data-i18n-ph="search_ph" class="w-48 lg:w-64 px-4 py-2 bg-slate-50 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-slate-300" oninput="handleSearch(this)">
         </div>
-        <button onclick="openWaitlist()" aria-label="Launch information" title="Launch information" class="hover:opacity-70">
+        <a id="headerContactLink" href="#" onclick="if (this.getAttribute('href') === '#') event.preventDefault();" aria-label="Contact us" title="Contact us" data-i18n-a11y="footer_contact" data-i18n-title="footer_contact" class="hover:opacity-70">
           <i class="fas fa-headset text-slate-700 text-lg"></i>
+        </a>
+        <button onclick="openAccount()" class="relative" aria-label="Account" data-i18n-a11y="a11y_account" title="Account" data-i18n-title="a11y_account">
+          <i class="fas fa-user text-slate-700"></i>
+          <span id="accountDot" class="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full hidden"></span>
         </button>
-        <button onclick="openCart()" class="relative" aria-label="Cart">
+        <button onclick="openCart()" class="relative" aria-label="Cart" data-i18n-a11y="a11y_cart">
           <i class="fas fa-shopping-bag text-slate-700"></i>
           <span id="cartCount" class="absolute -top-2 -right-2 w-4 h-4 bg-slate-900 text-white text-[10px] font-bold rounded-full flex items-center justify-center">0</span>
         </button>
-        <button onclick="toggleMobileMenu()" class="md:hidden" aria-label="Menu">
+        <button onclick="toggleMobileMenu()" class="md:hidden" aria-label="Menu" data-i18n-a11y="a11y_menu">
           <i class="fas fa-bars text-slate-700"></i>
         </button>
       </div>
@@ -76,7 +83,7 @@
   </div>
   <div id="mobileMenu" class="md:hidden hidden border-t border-slate-100">
     <div class="px-4 py-3 space-y-2">
-      <input type="text" placeholder="Search products..." data-i18n-ph="search_ph" class="w-full px-4 py-2 bg-slate-50 rounded-lg text-sm" oninput="handleSearch()">
+      <input type="text" id="searchInputMobile" placeholder="Search products..." data-i18n-ph="search_ph" class="w-full px-4 py-2 bg-slate-50 rounded-lg text-sm" oninput="handleSearch(this)">
       <a href="#products" class="block py-2 text-sm" onclick="toggleMobileMenu()" data-i18n="nav_shop">Shop</a>
     </div>
   </div>
@@ -86,8 +93,8 @@
 <section class="bg-slate-50">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 lg:py-24 text-center">
     <h1 class="text-4xl lg:text-5xl font-bold tracking-tight mb-4" data-i18n="hero_title">Happier pets, easier days.</h1>
-    <p class="text-lg text-slate-500 mb-8 max-w-xl mx-auto" data-i18n="hero_sub">Product preview only — payments and orders are not open yet.</p>
-    <a href="#products" class="inline-block px-6 py-3 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-700 transition-colors" data-i18n="hero_cta">Shop bestsellers</a>
+    <p class="text-lg text-slate-500 mb-8 max-w-xl mx-auto" data-i18n="hero_sub">Carefully selected supplies for cats and dogs. The catalog and cart are live; checkout opens when payment is connected.</p>
+    <a href="#products" class="inline-block px-6 py-3 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-700 transition-colors" data-i18n="hero_cta">Shop products</a>
     <div class="mt-4">
       <button onclick="openWaitlist()" class="text-sm text-slate-500 hover:text-slate-900 underline underline-offset-4" data-i18n="hero_reserve">View launch status</button>
     </div>
@@ -95,7 +102,7 @@
 </section>
 
 <!-- ===== Categories ===== -->
-<section class="border-b border-slate-100 bg-white sticky top-16 z-30">
+<section id="categorySection" class="border-b border-slate-100 bg-white sticky top-16 z-30 hidden">
   <div class="max-w-6xl mx-auto px-4 sm:px-6">
     <div class="flex items-center gap-1 py-3 overflow-x-auto" id="categoryBar"></div>
   </div>
@@ -105,9 +112,9 @@
 <section id="products" class="py-12">
   <div class="max-w-6xl mx-auto px-4 sm:px-6">
     <div class="flex items-center justify-between mb-8">
-      <h2 class="text-2xl font-bold" data-i18n="bestsellers">Bestsellers</h2>
+      <h2 class="text-2xl font-bold" data-i18n="bestsellers">Products</h2>
       <select id="sortSelect" onchange="sortProducts()" class="px-3 py-1.5 border border-slate-200 rounded-lg text-sm">
-        <option value="popular" data-i18n="sort_popular">Popular</option>
+        <option value="popular" data-i18n="sort_popular">Featured</option>
         <option value="price-low" data-i18n="sort_price_low">Price: low to high</option>
         <option value="price-high" data-i18n="sort_price_high">Price: high to low</option>
       </select>
@@ -115,7 +122,7 @@
 
     <div id="productGrid" class="product-grid"></div>
 
-    <div id="loadMoreContainer" class="text-center mt-12">
+    <div id="loadMoreContainer" class="text-center mt-12 hidden">
       <button onclick="loadMore()" class="px-6 py-2 border border-slate-200 text-sm rounded-lg hover:bg-slate-50" data-i18n="load_more">Load more</button>
     </div>
   </div>
@@ -134,34 +141,103 @@
         <ul class="space-y-2 text-sm text-slate-400">
           <li><a href="shipping.html" class="hover:text-white" data-i18n="footer_shipping">Shipping policy</a></li>
           <li><a href="returns.html" class="hover:text-white" data-i18n="footer_returns">Returns &amp; refunds</a></li>
-          <li><a href="privacy.html" class="hover:text-white">Privacy</a></li>
-          <li><a href="terms.html" class="hover:text-white">Terms</a></li>
+          <li><a href="faq.html" class="hover:text-white" data-i18n="footer_faq">FAQ</a></li>
+          <li><a href="#" class="hover:text-white" onclick="openOrderLookup(); return false;" data-i18n="order_lookup_link">Track an order</a></li>
+          <li><a href="#" id="footerContactLink" class="hover:text-white" data-i18n="footer_contact">Contact us</a></li>
+          <li><a href="privacy.html" class="hover:text-white" data-i18n="footer_privacy">Privacy</a></li>
+          <li><a href="terms.html" class="hover:text-white" data-i18n="footer_terms">Terms</a></li>
         </ul>
       </div>
     </div>
     <div class="mt-8 pt-8 border-t border-slate-800 text-center text-sm text-slate-400">
-      &copy; 2026 PawShop. All rights reserved.
+      <span data-i18n="footer_copyright">&copy; 2026 PawShop. All rights reserved.</span>
     </div>
   </div>
 </footer>
 
-<script src="safe.js"></script>
-
 <!-- ===== Cart Drawer ===== -->
+<div id="cartBackdrop" class="fixed inset-0 bg-black/50 z-50 hidden" onclick="closeCart()"></div>
 <div id="cartDrawer" class="drawer fixed top-0 right-0 bottom-0 w-full max-w-sm bg-white z-50 flex flex-col">
   <div class="p-4 border-b border-slate-100 flex items-center justify-between">
     <h3 class="font-bold"><span data-i18n="cart">Cart</span> <span id="cartItemCount" class="text-sm text-slate-400 font-normal">(0)</span></h3>
-    <button onclick="closeCart()" class="p-2 hover:bg-slate-100 rounded" aria-label="Close cart">
+    <button onclick="closeCart()" class="p-2 hover:bg-slate-100 rounded" aria-label="Close cart" data-i18n-a11y="a11y_close_cart">
       <i class="fas fa-times"></i>
     </button>
   </div>
   <div id="cartItems" class="flex-1 overflow-y-auto p-4"></div>
   <div class="p-4 border-t border-slate-100">
-    <div class="flex justify-between mb-4 text-sm">
+    <div class="flex justify-between mb-2 text-sm">
       <span class="text-slate-500" data-i18n="subtotal">Subtotal</span>
       <span id="cartSubtotal" class="font-semibold">$0.00</span>
     </div>
-    <button onclick="checkout()" class="w-full py-3 bg-slate-900 text-white text-sm font-medium rounded hover:bg-slate-700" data-i18n="checkout">View launch status</button>
+    <div class="flex justify-between mb-1 text-sm">
+      <span class="text-slate-500" data-i18n="shipping">Shipping</span>
+      <span id="cartShipping" class="text-slate-600">—</span>
+    </div>
+    <div class="flex justify-between mb-4 text-sm">
+      <span class="text-slate-500" data-i18n="taxes">Taxes</span>
+      <span id="cartTax" class="text-slate-600">—</span>
+    </div>
+    <button onclick="checkout()" class="w-full py-3 bg-slate-900 text-white text-sm font-medium rounded hover:bg-slate-700" data-i18n="checkout">Checkout</button>
+    <p class="mt-2 text-xs text-slate-400 text-center" data-i18n="checkout_note">Checkout is not open yet — payment is not connected.</p>
+  </div>
+</div>
+
+<!-- ===== Product Detail Modal ===== -->
+<div id="productModal" class="modal fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-2 sm:p-4" onclick="closeProduct()">
+  <div class="bg-white rounded-xl w-full max-w-[1440px] h-[94vh] max-h-[94vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between px-5 sm:px-8 py-4 border-b border-slate-100 flex-shrink-0">
+      <h3 class="font-bold text-base sm:text-lg" data-i18n="product_details">Product</h3>
+      <button onclick="closeProduct()" class="p-2 hover:bg-slate-100 rounded" aria-label="Close" data-i18n-a11y="a11y_close">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div id="productModalBody" class="p-4 sm:p-8 flex-1 overflow-y-auto"></div>
+  </div>
+</div>
+
+<!-- ===== Checkout Modal ===== -->
+<div id="checkoutModal" class="modal fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-2 sm:p-4" onclick="closeCheckout()">
+  <div class="bg-white rounded-xl w-full max-w-lg max-h-[94vh] overflow-y-auto" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 sticky top-0 bg-white">
+      <h3 class="font-bold" data-i18n="checkout">Checkout</h3>
+      <button onclick="closeCheckout()" class="p-2 hover:bg-slate-100 rounded" aria-label="Close" data-i18n-a11y="a11y_close">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="p-5 space-y-5">
+      <div id="checkoutBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Order Modal (success / confirmation / lookup) ===== -->
+<div id="orderModal" class="modal fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-2 sm:p-4" onclick="closeOrder()">
+  <div class="bg-white rounded-xl w-full max-w-lg max-h-[94vh] overflow-y-auto" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 sticky top-0 bg-white">
+      <h3 class="font-bold" id="orderModalTitle" data-i18n="order_title">Your order</h3>
+      <button onclick="closeOrder()" class="p-2 hover:bg-slate-100 rounded" aria-label="Close" data-i18n-a11y="a11y_close">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="p-5 space-y-5">
+      <div id="orderBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Account Modal ===== -->
+<div id="accountModal" class="modal fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-2 sm:p-4" onclick="closeAccount()">
+  <div id="accountPanel" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle" class="relative bg-white rounded-xl max-h-[94dvh] flex flex-col shadow-xl" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
+      <h3 class="font-bold" id="accountModalTitle">My account</h3>
+      <button onclick="closeAccount()" class="p-2 hover:bg-slate-100 rounded" aria-label="Close" data-i18n-a11y="a11y_close">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div id="accountScroll" class="p-5 space-y-5 min-h-0 overflow-y-auto">
+      <div id="accountBody"></div>
+    </div>
   </div>
 </div>
 
@@ -172,9 +248,9 @@
       <i class="fas fa-bell text-white"></i>
     </div>
     <h2 class="text-lg font-bold mb-1 text-center" data-i18n="waitlist_title">Launch status</h2>
-    <p class="text-xs text-slate-500 text-center mb-6" data-i18n="waitlist_body">Sales and the contact channel are still being prepared. No information is submitted yet.</p>
+    <p class="text-xs text-slate-500 text-center mb-6" data-i18n="waitlist_body">The catalog and cart are live. Checkout opens once payment is connected.</p>
     <button onclick="submitWaitlist()" class="w-full py-3 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-700 mb-2" data-i18n="waitlist_cta">Check launch status</button>
-    <button onclick="document.getElementById('waitlistModal').classList.remove('open')" class="w-full py-2 text-xs text-slate-400 hover:text-slate-600" data-i18n="waitlist_no">No thanks</button>
+    <button onclick="closeWaitlist()" class="w-full py-2 text-xs text-slate-400 hover:text-slate-600" data-i18n="waitlist_no">No thanks</button>
   </div>
 </div>
 
@@ -184,90 +260,571 @@
   <span id="toastText"></span>
 </div>
 
+<script src="config.js"></script>
+<script src="safe.js"></script>
+<script src="store-api.js"></script>
 <script>
 // ============================================================
-// PRELAUNCH DATA LAYER
-// catalog.json is the public catalog source. Payments and orders are disabled
-// until a server-side commerce backend is connected.
+// STOREFRONT DATA LAYER
+// Products and the cart come from the Medusa Store API through
+// store-api.js. There is no local catalog and no fallback: if the shop
+// answers with zero products the page says so, and if it cannot be reached
+// the page says that instead. Checkout is not implemented -- payment is not
+// connected yet, and nothing here may pretend an order happened.
 // ============================================================
-const LS_CART = 'pawshop_cart';
-const { html: safeHtml, url: safeUrl, icon: safeIcon, token: safeToken, id: safeId } = PawSafe;
+const CONFIG = (typeof PAWSHOP_PUBLIC_CONFIG === 'object' && PAWSHOP_PUBLIC_CONFIG) ? PAWSHOP_PUBLIC_CONFIG : {};
+const { html: safeHtml, image: safeImage, token: safeToken, link: safeLink } = PawSafe;
+const store = PawStore.createClient({
+  baseUrl: CONFIG.storeApiBase || '/store',
+  publishableKey: CONFIG.publishableKey || '',
+});
+const imgUrl = value => safeImage(value, CONFIG.imageHosts || []);
+const money = amount => PawStore.formatMoney(amount, CONFIG.displayCurrency);
+const LS_CART_ID = PawStore.CART_ID_KEY;
 
-// ===== i18n:界面双语(商品名/描述暂为英文,后台加中文字段是后续迭代) =====
+// ===== Customer support =====
+// The single support inbox, reused from the transactional-email channel (see
+// config.js). It is a public address, surfaced only as a mailto: target.
+const supportEmail = (typeof CONFIG.supportEmail === 'string' && CONFIG.supportEmail.trim()) ? CONFIG.supportEmail.trim() : '';
+
+// Build a safe mailto: href. The order context is limited to the *public* order
+// number (PS-YYYYMMDD-NNNN) — never the internal Medusa id — and the body is a
+// fixed template with only the order number substituted. No customer PII (name,
+// email, address) is ever auto-filled; the buyer's own mail client adds that.
+// `encodeURIComponent` keeps subject/body from breaking the href, and the whole
+// thing is HTML-escaped on the way out by the caller via safeHtml.
+function contactMailtoHref(publicOrderNumber) {
+  const address = supportEmail;
+  if (!address) return '';
+  const subject = publicOrderNumber
+    ? t('contact_subject').replace('{order}', publicOrderNumber)
+    : t('footer_contact');
+  const intro = publicOrderNumber
+    ? t('contact_body_intro').replace('{order}', publicOrderNumber) + '\n' + t('contact_body_blank')
+    : '';
+  let href = 'mailto:' + address;
+  const params = [];
+  if (subject) params.push('subject=' + encodeURIComponent(subject));
+  if (intro) params.push('body=' + encodeURIComponent(intro));
+  if (params.length) href += '?' + params.join('&');
+  return href;
+}
+
+// ===== Product-content localization =====
+// A normalized product already carries its bootstrap-locale title/subtitle/
+// description, plus `defaultCopy` (the untouched default-locale fields) and
+// `i18n` (translations + default_locale). This resolver re-picks copy for the
+// *current* page language so switching language re-renders the catalog, modal
+// and cart without refetching. It mirrors PawStore.localizedText's rules: an
+// explicit translation wins, else the default-locale copy, and an English page
+// never receives CJK-only copy (it falls back to '' for an honest placeholder).
+// The page tracks language as the short codes "en"/"zh" (the <select> values);
+// the i18n metadata stores full locale codes, so we map between the two.
+const LOCALE_OF = { en: 'en-US', zh: 'zh-CN' };
+const CJK_RE = /[\u4e00-\u9fff]/;
+function currentLocale() { return LOCALE_OF[lang] || 'en-US'; }
+function localizedCopy(product, field) {
+  if (!product) return '';
+  const locale = currentLocale();
+  const translations = product.i18n && product.i18n.translations ? product.i18n.translations : null;
+  const override = translations && translations[locale] && (translations[locale][field] || '').trim();
+  if (override) return override;
+  const fallback = (product.defaultCopy && (product.defaultCopy[field] || '').trim()) || '';
+  if (locale === 'en-US' && CJK_RE.test(fallback)) return '';
+  return fallback;
+}
+// The visible product title for the current language. This ALWAYS routes
+// through `localizedCopy` so the CJK guard applies even when a product has no
+// i18n metadata at all (the current production state): an English page must
+// never fall back to a CJK-only default title.
+function localizedTitle(product) {
+  return localizedCopy(product, 'title');
+}
+// A cart line item's `product_title` is the raw (unlocalized) title from the
+// cart API. When the matching product is already loaded, re-resolve its copy
+// for the current language via its variant id; otherwise keep the server title.
+function localizedCartItemTitle(item) {
+  if (!item) return '';
+  const product = item.variantId
+    ? products.find(p => p.variants.some(v => v.id === item.variantId))
+    : null;
+  if (product) return localizedCopy(product, 'title') || item.title || '';
+  return item.title || '';
+}
+// Honest placeholder when a product has no copy in the current language.
+function localizedFallback() { return t('product_copy_pending'); }
+
+// ===== i18n:界面双语 =====
 const I18N = {
   en: {
-    topbar_note: 'Prelaunch preview — payments and orders are not open yet',
-    nav_shop: 'Shop', nav_orders: 'Launch status',
+    topbar_note: 'Shipping is calculated at checkout',
+    nav_shop: 'Shop',
     search_ph: 'Search products...',
     hero_title: 'Happier pets, easier days.',
-    hero_sub: 'Carefully selected supplies for cats and dogs. Product preview only — payments and orders are not open yet.',
-    hero_cta: 'Shop bestsellers',
+    hero_sub: 'Carefully selected supplies for cats and dogs.',
+    hero_cta: 'Shop products',
     hero_reserve: 'View launch status',
     cat_all: 'All',
-    bestsellers: 'Bestsellers',
-    sort_popular: 'Popular', sort_price_low: 'Price: low to high', sort_price_high: 'Price: high to low',
-    load_more: 'Load more', no_products: 'No products found',
-    variant: 'Variant', quantity: 'Quantity',
-    in_stock: 'In stock',
-    add_to_cart: 'Add to cart', buy_now: 'Buy now',
-    reserve_line: 'Not ready to pay? Reserve yours free - we will email you at launch',
+    bestsellers: 'Products',
+    sort_popular: 'Featured', sort_price_low: 'Price: low to high', sort_price_high: 'Price: high to low',
+    load_more: 'Load more', no_products: 'No products available for purchase yet',
+    no_products_note: 'The shop is being stocked. Please check back soon.',
+    no_matches: 'No products match.',
+    no_matches_note: 'Try a different search or category.',
+    catalog_unavailable: 'The shop is temporarily unavailable. Please refresh later.',
+    loading: 'Loading products…',
+    retry: 'Try again',
+    product_details: 'Product', desc_heading: 'Details', shipping_heading: 'Shipping & returns',
+    in_stock: 'In stock', out_of_stock: 'Out of stock', backorder: 'Available on backorder', availability_unknown: 'Availability pending',
+    low_stock: 'Only a few left',
+    from_price: 'From',
+    variant: 'Option', quantity: 'Quantity', sku: 'SKU',
+    add_to_cart: 'Add to cart', adding: 'Adding…',
+    trust_flat_shipping: 'Calculated at checkout', trust_taxes: 'Taxes calculated at checkout',
+    trust_line: 'Ships from China · Shipping calculated at checkout',
+    shipping_details: 'Shipping is calculated at checkout for the US pilot market. Taxes are calculated at checkout.',
+    returns_details: 'Our returns and refunds policy is published before checkout opens.',
     footer_tag: 'Pet supplies for cats & dogs, carefully selected.',
-    footer_support: 'Support', footer_shipping: 'Shipping policy', footer_returns: 'Returns & refunds', footer_service: 'Customer service',
-    footer_myorders: 'Launch status',
-    cart: 'Saved products', subtotal: 'Estimated product total', checkout: 'View launch status', cart_empty: 'Your saved list is empty',
-    checkout_title: 'Checkout', items: 'Items', shipping: 'Shipping', shipping_tbd: 'Calculated when we launch', total: 'Total',
-    full_name: 'Full name', phone: 'Phone', email: 'Email', country: 'Country', address: 'Address',
-    continue_payment: 'Continue to payment',
-    payment_card: 'Payments unavailable', payment_card_sub: 'Checkout will open after launch',
-    payment_paypal: 'Payments unavailable', payment_paypal_sub: 'Checkout will open after launch',
-    back: 'Back', place_order: 'Place order',
-
-    toast_addr: 'Please complete the address form', toast_email: 'Please enter a valid email',
-    toast_added: 'Saved', toast_list: 'No information was submitted',
-    success_title: 'Store preview', success_number: 'Orders are not open yet.',
-    success_body: 'No payment or customer order was created.',
-    success_view: 'View my orders', success_continue: 'Continue shopping',
+    footer_support: 'Support', footer_shipping: 'Shipping policy', footer_returns: 'Returns & refunds', footer_faq: 'FAQ',
+    footer_contact: 'Contact us',
+    cart: 'Cart', subtotal: 'Subtotal', shipping: 'Shipping', shipping_at_checkout: 'Calculated at checkout',
+    taxes: 'Taxes', taxes_at_checkout: 'Calculated at checkout',
+    checkout: 'Checkout', checkout_note: 'Checkout is not open yet — payment is not connected.',
+    co_email: 'Email', co_email_ph: 'you@example.com',
+    co_shipping: 'Shipping address',
+    co_first: 'First name', co_last: 'Last name',
+    co_address1: 'Address', co_address2: 'Apt, suite, unit (optional)',
+    co_city: 'City', co_province: 'State', co_postal: 'ZIP code', co_country: 'Country',
+    co_country_ph: 'Select a country', co_province_ph: 'State / Province',
+    co_country_required: 'Please select a country.',
+    co_first_required: 'Please enter a first name.',
+    co_last_required: 'Please enter a last name.',
+    co_address1_required: 'Please enter a street address.',
+    co_city_required: 'Please enter a city.',
+    co_state_required: 'Please select a state.',
+    co_state_invalid: 'Select a valid US state.',
+    co_province_required: 'Please enter a state or province.',
+    co_postal_required: 'Please enter a ZIP code.',
+    co_postal_invalid: 'Enter a valid ZIP code (12345 or 12345-6789).',
+    co_country_unsupported: 'We cannot ship to {country} yet.',
+    co_shipping_unavailable: 'We cannot ship to this address yet.',
+    co_check_highlighted: 'Please check the highlighted address fields.',
+    co_billing_same: 'Billing address is the same as shipping',
+    co_shipping_option: 'Shipping method', co_select_shipping: 'Select a shipping method',
+    co_order_summary: 'Order summary', co_place_order: 'Confirm and pay',
+    co_placing: 'Confirming…',
+    total: 'Total',
+    co_email_required: 'Please enter a valid email address.',
+    co_address_required: 'Please fill in the shipping address.',
+    co_shipping_required: 'Please select a shipping method.',
+    co_payment_boundary: 'Payment is not connected yet, so no order was created. Your cart is saved.',
+    co_payment_boundary_title: 'Checkout is almost ready',
+    co_boundary_saved_cart: 'Your cart, address and shipping choice are saved.',
+    co_boundary_no_charge: 'You were not charged and no order was created.',
+    co_boundary_when: 'Checkout opens once a payment provider is connected.',
+    co_boundary_continue: 'Back to shop',
+    co_error: 'Checkout could not be completed. Please try again.',
+    co_cart_expired: 'This cart was already used for an order. Starting a fresh cart.',
+    cart_refreshed: 'Your cart was updated to a new order. Start a fresh cart.',
+    cart_empty: 'Your cart is empty', cart_unavailable: 'The cart is temporarily unavailable. Please refresh.',
+    cart_continue: 'Continue shopping',
+    line_total: 'Line total',
+    toast_added: 'Added to cart',
+    cart_failed: 'Could not update the cart. Please try again.',
+    add_failed: 'Could not add this item. Please try again.',
+    shop_unreachable: 'The shop could not be reached. Please check your connection and refresh.',
     waitlist_title: 'Launch status',
-    waitlist_body: 'Sales and the contact channel are still being prepared. No information is submitted yet.',
-    waitlist_ph: 'Email collection is not active', waitlist_cta: 'Check launch status', waitlist_no: 'Close',
-    nav_continue: 'Continue shopping',
+    waitlist_body: 'The catalog and cart are live. Checkout opens once payment is connected.',
+    waitlist_cta: 'Check launch status', waitlist_no: 'No thanks',
+    waitlist_closed: 'Checkout opens once payment is connected. No order was created.',
+    order_title: 'Your order',
+    order_confirming: 'Confirming your order…',
+    order_confirming_note: 'You approved the payment. Your order is being finalized — this may take a few seconds.',
+    order_success: 'Payment confirmed',
+    order_success_note: 'Your order has been created successfully.',
+    order_number: 'Order number',
+    order_status: 'Order status',
+    order_total: 'Total',
+    order_placed_on: 'Placed on',
+    order_items: 'Items',
+    order_shipping_to: 'Shipping to',
+    order_not_found: 'We could not find an order with those details.',
+    order_service_unavailable: 'Order lookup is temporarily unavailable. Please try again later.',
+    status_updating: 'Status updating',
+    order_lookup_title: 'Look up an order',
+    order_lookup_note: 'Enter your order number and the email you used at checkout.',
+    order_lookup_email: 'Email',
+    order_lookup_cta: 'Find my order',
+    order_lookup_link: 'Track an order',
+    order_back: 'Back to shop',
+    order_view: 'View order',
+    order_need_help: 'Need help with this order?',
+    order_contact_us: 'Contact us about this order',
+    contact_subject: 'Question about order {order}',
+    contact_body_intro: 'I have a question about order {order}.',
+    contact_body_blank: '(Describe your question here)',
+    order_pending: 'Payment authorized, order being created…',
+    order_canceled_title: 'Payment not completed',
+    order_canceled_note: 'You did not complete payment, so no order was created.',
+    order_canceled_retry: 'Try again',
+    order_canceled_cart: 'Back to cart',
+    order_retry: 'Check again',
+    order_email: 'Email',
+    order_payment_status: 'Payment status',
+    order_fulfillment_status: 'Fulfillment status',
+    order_shipping_method: 'Shipping method',
+    order_shipping_address: 'Shipping address',
+    order_not_fulfilled: 'Not yet shipped',
+    // Customer-facing status labels. The backend keeps Medusa/PayPal's raw
+    // status; these are the buyer's words, never "not paid" for an authorized
+    // payment (which would wrongly invite a double payment).
+    pay_not_paid: 'Payment not completed',
+    pay_awaiting: 'Payment processing',
+    pay_authorized: 'Payment confirmed',
+    pay_partially_authorized: 'Payment partly confirmed',
+    pay_captured: 'Paid',
+    pay_partially_captured: 'Partly paid',
+    pay_partially_refunded: 'Partially refunded',
+    pay_refunded: 'Refunded',
+    pay_canceled: 'Canceled',
+    pay_requires_action: 'Action required',
+    ful_not_fulfilled: 'Not yet shipped',
+    ful_partially_fulfilled: 'Partially packed',
+    ful_fulfilled: 'Packed',
+    ful_partially_shipped: 'Partially shipped',
+    ful_shipped: 'Shipped',
+    ful_partially_delivered: 'Partially delivered',
+    ful_delivered: 'Delivered',
+    ful_canceled: 'Fulfillment canceled',
+    order_shipments: 'Shipments',
+    order_shipment: 'Shipment',
+    order_tracking_number: 'Tracking number',
+    order_track_shipment: 'Track shipment',
+    order_shipment_packed: 'Packed on',
+    order_shipment_shipped: 'Shipped on',
+    order_shipment_delivered: 'Delivered on',
+    ost_pending: 'Processing',
+    ost_completed: 'Completed',
+    ost_draft: 'Draft',
+    ost_archived: 'Archived',
+    ost_canceled: 'Canceled',
+    ost_requires_action: 'Action required',
+    co_pay_redirect: 'Redirecting to secure payment…',
+    co_pay_error: 'Payment could not be started. Please try again.',
+    // Accessibility labels, footer links, and input placeholders. These are
+    // customer-visible UI chrome, so they belong to the same bilingual table
+    // rather than being left as hardcoded English in the markup.
+    a11y_cart: 'Cart', a11y_menu: 'Menu', a11y_close: 'Close', a11y_close_cart: 'Close cart',
+    a11y_account: 'Account',
+    a11y_launch: 'Launch information',
+    a11y_decrease: 'Decrease quantity', a11y_increase: 'Increase quantity',
+    a11y_remove: 'Remove item',
+    footer_privacy: 'Privacy', footer_terms: 'Terms',
+    footer_copyright: '© 2026 Pawlivora. All rights reserved.',
+    lookup_number_ph: 'e.g. 1001', lookup_email_ph: 'you@example.com',
+    product_copy_pending: 'Details coming soon',
+    // My account (Account Experience Phase 1).
+    account_title: 'My account',
+    account_title_auth: 'Sign in / Register',
+    account_signin_note: 'Sign in with an email code. New accounts are created automatically.',
+    account_has_password: 'Have a password?',
+    account_use_password: 'Use password sign-in',
+    account_use_code: 'Use one-time code',
+    account_forgot_password: 'Forgot password?',
+    account_use_code_login: 'Use one-time code sign-in',
+    account_email: 'Email',
+    account_password: 'Password',
+    account_signin: 'Sign in',
+    account_signing_in: 'Signing in…',
+    account_signin_failed: 'Sign in failed. Check your email and password.',
+    account_password_required: 'Please enter your password.',
+    account_welcome: 'Welcome',
+    account_orders: 'My orders',
+    account_profile: 'Account profile',
+    account_security: 'Account security',
+    account_back: 'Back to my account',
+    account_status: 'Account status',
+    account_active: 'Active',
+    account_code_enabled: 'Email code: enabled',
+    account_password_set: 'Password: set',
+    account_password_unset: 'Password: not set',
+    account_set_password: 'Set password',
+    account_change_password: 'Change password',
+    account_current_password: 'Current password',
+    account_new_password: 'New password',
+    account_confirm_password: 'Confirm new password',
+    account_password_mismatch: 'New passwords do not match.',
+    account_password_length: 'Use 12 to 128 characters.',
+    account_password_saved: 'Password saved.',
+    account_password_failed: 'Could not save password. Check your code or current password.',
+    account_code_reverify: 'Verify your email again before setting a password.',
+    account_security_code: 'Email code',
+    account_save_password: 'Save password',
+    account_no_orders: 'You have no orders yet.',
+    account_orders_note: 'Your orders are shown below, most recent first.',
+    account_signout: 'Sign out',
+    account_order_id: 'Order',
+    account_order_total: 'Total',
+    account_order_date: 'Placed',
+    account_order_status: 'Status',
+    account_view_order: 'View',
+    account_back_to_orders: 'Back to my orders',
+    account_loading: 'Loading…',
+    account_unavailable: 'Your account could not be loaded. Please try again.',
+    account_token_expired: 'Your session has expired. Please sign in again.',
+    account_verify_note: 'This email still needs to be verified before you can sign in.',
+    // Account Phase 2 — password login vs OTP (quick sign-in / fast sign-up).
+    account_tab_password: 'Password',
+    account_tab_code: 'One-time code',
+    account_code_note: 'We\'ll email you a 6-digit code. No password needed.',
+    account_code_send: 'Send code',
+    account_code_sending: 'Sending…',
+    account_code_sent: 'Code sent. Check your inbox.',
+    account_code_enter: 'Enter the 6-digit code we emailed you.',
+    account_code_placeholder: '000000',
+    account_code_verify: 'Verify & sign in',
+    account_code_verifying: 'Verifying…',
+    account_code_resend: 'Resend code',
+    account_code_resend_in: 'Resend in ',
+    account_code_seconds: 's',
+    account_code_invalid: 'That code is incorrect or has expired. Please try again.',
+    account_code_required: 'Please enter the 6-digit code.',
+    account_code_rate_limited: 'Too many attempts. Please wait a moment and try again.',
+    account_register_success: 'Your account is ready. Welcome!',
+    account_register_failed: 'We could not create your account. Please try again.',
+    account_otp_unavailable: 'One-time sign-in is temporarily unavailable. Please try again.',
   },
   zh: {
-    topbar_note: '预发布展示——暂未开放付款和订单',
-    nav_shop: '商品', nav_orders: '上线状态',
+    topbar_note: '运费在结算时计算',
+    nav_shop: '商品',
     search_ph: '搜索商品...',
     hero_title: '让毛孩子更幸福，让生活更轻松',
-    hero_sub: '为猫狗精选的好物，舒适耐用。目前仅供商品预览，暂未开放付款和订单。',
-    hero_cta: '浏览热卖',
+    hero_sub: '为猫狗精选的好物。',
+    hero_cta: '浏览商品',
     hero_reserve: '查看上线状态',
     cat_all: '全部',
-    bestsellers: '热卖榜单',
-    sort_popular: '人气', sort_price_low: '价格从低到高', sort_price_high: '价格从高到低',
-    load_more: '加载更多', no_products: '没有找到商品',
-    variant: '款式', quantity: '数量',
-    in_stock: '有货',
-    add_to_cart: '加入购物车', buy_now: '立即购买',
-    reserve_line: '暂不付款？免费预留，上线时邮件通知你',
+    bestsellers: '商品',
+    sort_popular: '推荐', sort_price_low: '价格从低到高', sort_price_high: '价格从高到低',
+    load_more: '加载更多', no_products: '暂无可购买商品',
+    no_products_note: '商品正在上架中，请稍后再来。',
+    no_matches: '没有符合的商品。',
+    no_matches_note: '换个搜索词或分类试试。',
+    catalog_unavailable: '商品暂时无法加载，请稍后刷新。',
+    loading: '正在加载商品…',
+    retry: '重试',
+    product_details: '商品', desc_heading: '商品详情', shipping_heading: '配送与退货',
+    in_stock: '有货', out_of_stock: '缺货', backorder: '可预订', availability_unknown: '库存待确认',
+    low_stock: '仅剩少量',
+    from_price: '起价',
+    variant: '款式', quantity: '数量', sku: 'SKU',
+    add_to_cart: '加入购物车', adding: '正在加入…',
+    trust_flat_shipping: '结算时计算', trust_taxes: '税费在结算时计算',
+    trust_line: '从中国发货 · 运费在结算时计算',
+    shipping_details: '美国试运营市场的运费在结算时计算，税费也在结算时计算。',
+    returns_details: '退换与退款政策将在结算开放前公布。',
     footer_tag: '精选犬猫好物。',
-    footer_support: '支持', footer_shipping: '配送政策', footer_returns: '退换与退款', footer_service: '联系客服',
-    footer_myorders: '上线状态',
-    cart: '已保存商品', subtotal: '商品估算合计', checkout: '上线信息', cart_empty: '保存列表为空',
-    checkout_title: '结算', items: '商品', shipping: '运费', shipping_tbd: '上线时按实际计算', total: '合计',
-    full_name: '姓名', phone: '电话', email: '邮箱', country: '国家', address: '地址',
-    continue_payment: '继续去支付',
-    payment_card: '暂未开放付款', payment_card_sub: '正式上线后启用',
-    payment_paypal: '暂未开放付款', payment_paypal_sub: '正式上线后启用',
-    back: '上一步', place_order: '提交订单',
-
-    toast_addr: '请填写完整收货信息', toast_email: '请输入有效的邮箱',
-    toast_added: '已保存', toast_list: '未提交任何信息',
-    success_title: '店铺预览', success_number: '暂未开放订单',
-    success_body: '没有创建付款或顾客订单。',
-    success_view: '查看我的订单', success_continue: '继续购物',
+    footer_support: '支持', footer_shipping: '配送政策', footer_returns: '退换与退款', footer_faq: '常见问题',
+    footer_contact: '联系我们',
+    cart: '购物车', subtotal: '商品小计', shipping: '运费', shipping_at_checkout: '结算时计算',
+    taxes: '税费', taxes_at_checkout: '结算时计算',
+    checkout: '去结算', checkout_note: '结算尚未开放——支付通道还未接通。',
+    co_email: '邮箱', co_email_ph: 'you@example.com',
+    co_shipping: '收货地址',
+    co_first: '名', co_last: '姓',
+    co_address1: '地址', co_address2: '公寓/单元（选填）',
+    co_city: '城市', co_province: '州', co_postal: '邮编', co_country: '国家',
+    co_country_ph: '选择国家', co_province_ph: '州 / 省',
+    co_country_required: '请选择国家。',
+    co_first_required: '请输入名。',
+    co_last_required: '请输入姓。',
+    co_address1_required: '请输入街道地址。',
+    co_city_required: '请输入城市。',
+    co_state_required: '请选择州。',
+    co_state_invalid: '请选择有效的美国州。',
+    co_province_required: '请输入州或省份。',
+    co_postal_required: '请输入邮编。',
+    co_postal_invalid: '请输入有效的邮编（12345 或 12345-6789）。',
+    co_country_unsupported: '暂无法配送到{country}。',
+    co_shipping_unavailable: '暂无法配送到该地址。',
+    co_check_highlighted: '请检查标出的地址信息。',
+    co_billing_same: '账单地址与收货地址相同',
+    co_shipping_option: '配送方式', co_select_shipping: '请选择配送方式',
+    co_order_summary: '订单摘要', co_place_order: '确认并支付',
+    co_placing: '确认中…',
+    total: '总计',
+    co_email_required: '请输入有效的邮箱地址。',
+    co_address_required: '请填写收货地址。',
+    co_shipping_required: '请选择配送方式。',
+    co_payment_boundary: '支付通道尚未接通，未创建订单。你的购物车已保存。',
+    co_payment_boundary_title: '结算即将就绪',
+    co_boundary_saved_cart: '你的购物车、地址和配送方式已保存。',
+    co_boundary_no_charge: '未扣款，也未创建订单。',
+    co_boundary_when: '支付通道接通后即可完成结算。',
+    co_boundary_continue: '返回商店',
+    co_error: '结算未能完成，请重试。',
+    co_cart_expired: '该购物车已用于下单，正在为你开启新购物车。',
+    cart_refreshed: '购物车已更新为新订单，请重新选购。',
+    cart_empty: '购物车是空的', cart_unavailable: '购物车暂时不可用，请刷新页面。',
+    cart_continue: '继续购物',
+    line_total: '小计',
+    toast_added: '已加入购物车',
+    cart_failed: '购物车更新失败，请重试。',
+    add_failed: '加入失败，请重试。',
+    shop_unreachable: '暂时无法连接商店，请检查网络后刷新。',
     waitlist_title: '上线状态',
-    waitlist_body: '销售和联系通道仍在准备，目前不会提交任何信息。',
-    waitlist_ph: '暂未启用邮箱收集', waitlist_cta: '查看上线状态', waitlist_no: '关闭',
-    nav_continue: '继续购物',
+    waitlist_body: '商品与购物车已启用，支付接通后即可结算。',
+    waitlist_cta: '查看上线状态', waitlist_no: '关闭',
+    waitlist_closed: '支付接通后即可结算。没有创建任何订单。',
+    order_title: '你的订单',
+    order_confirming: '正在确认订单…',
+    order_confirming_note: '你已授权支付。订单正在生成，可能需要几秒钟。',
+    order_success: '支付已确认',
+    order_success_note: '订单已成功创建',
+    order_number: '订单号',
+    order_status: '订单状态',
+    order_total: '总计',
+    order_placed_on: '下单时间',
+    order_items: '商品',
+    order_shipping_to: '收货地',
+    order_not_found: '未找到匹配的订单，请核对信息。',
+    order_service_unavailable: '订单查询暂时不可用，请稍后重试。',
+    status_updating: '状态更新中',
+    order_lookup_title: '查询订单',
+    order_lookup_note: '输入订单号和下单时使用的邮箱。',
+    order_lookup_email: '邮箱',
+    order_lookup_cta: '查询订单',
+    order_lookup_link: '追踪订单',
+    order_back: '返回商店',
+    order_view: '查看订单',
+    order_need_help: '此订单需要帮助？',
+    order_contact_us: '就此订单联系我们',
+    contact_subject: '关于订单 {order} 的咨询',
+    contact_body_intro: '我想咨询订单 {order} 的问题。',
+    contact_body_blank: '（请在此描述你的问题）',
+    order_pending: '支付已授权，订单生成中…',
+    order_canceled_title: '支付未完成',
+    order_canceled_note: '你尚未完成支付，因此没有创建订单。',
+    order_canceled_retry: '重试支付',
+    order_canceled_cart: '返回购物车',
+    order_retry: '再查一次',
+    order_email: '邮箱',
+    order_payment_status: '支付状态',
+    order_fulfillment_status: '配送状态',
+    order_shipping_method: '配送方式',
+    order_shipping_address: '收货地址',
+    order_not_fulfilled: '尚未发货',
+    pay_not_paid: '支付未完成',
+    pay_awaiting: '支付处理中',
+    pay_authorized: '支付已确认',
+    pay_partially_authorized: '支付部分确认',
+    pay_captured: '已支付',
+    pay_partially_captured: '部分支付',
+    pay_partially_refunded: '部分退款',
+    pay_refunded: '已退款',
+    pay_canceled: '已取消',
+    pay_requires_action: '待处理',
+    ful_not_fulfilled: '尚未发货',
+    ful_partially_fulfilled: '部分已打包',
+    ful_fulfilled: '已打包',
+    ful_partially_shipped: '部分已发货',
+    ful_shipped: '已发货',
+    ful_partially_delivered: '部分已送达',
+    ful_delivered: '已送达',
+    ful_canceled: '履约已取消',
+    order_shipments: '包裹信息',
+    order_shipment: '包裹',
+    order_tracking_number: '物流单号',
+    order_track_shipment: '查询物流',
+    order_shipment_packed: '打包时间',
+    order_shipment_shipped: '发货时间',
+    order_shipment_delivered: '送达时间',
+    ost_pending: '处理中',
+    ost_completed: '已完成',
+    ost_draft: '草稿',
+    ost_archived: '已归档',
+    ost_canceled: '已取消',
+    ost_requires_action: '待处理',
+    co_pay_redirect: '正在跳转到安全支付…',
+    co_pay_error: '无法发起支付，请重试。',
+    a11y_cart: '购物车', a11y_menu: '菜单', a11y_close: '关闭', a11y_close_cart: '关闭购物车',
+    a11y_account: '账户',
+    a11y_launch: '上线信息',
+    a11y_decrease: '减少数量', a11y_increase: '增加数量',
+    a11y_remove: '移除商品',
+    footer_privacy: '隐私政策', footer_terms: '服务条款',
+    footer_copyright: '© 2026 Pawlivora 版权所有。',
+    lookup_number_ph: '例如 1001', lookup_email_ph: 'you@example.com',
+    product_copy_pending: '详情即将上线',
+    // 我的账户（账户体验 Phase 1）。
+    account_title: '我的账户',
+    account_title_auth: '登录 / 注册',
+    account_signin_note: '使用邮箱验证码即可登录，新用户验证后会自动创建账户。',
+    account_has_password: '已有密码？',
+    account_use_password: '使用密码登录',
+    account_use_code: '使用验证码登录',
+    account_forgot_password: '忘记密码？',
+    account_use_code_login: '使用验证码登录',
+    account_email: '邮箱',
+    account_password: '密码',
+    account_signin: '登录',
+    account_signing_in: '登录中…',
+    account_signin_failed: '登录失败，请检查邮箱和密码。',
+    account_password_required: '请输入密码。',
+    account_welcome: '欢迎',
+    account_orders: '我的订单',
+    account_profile: '账户资料',
+    account_security: '账户安全',
+    account_back: '返回我的账户',
+    account_status: '账户状态',
+    account_active: '正常',
+    account_code_enabled: '邮箱验证码：已启用',
+    account_password_set: '密码：已设置',
+    account_password_unset: '密码：未设置',
+    account_set_password: '设置密码',
+    account_change_password: '修改密码',
+    account_current_password: '当前密码',
+    account_new_password: '新密码',
+    account_confirm_password: '确认新密码',
+    account_password_mismatch: '两次输入的新密码不一致。',
+    account_password_length: '密码需为 12 至 128 个字符。',
+    account_password_saved: '密码已保存。',
+    account_password_failed: '无法保存密码，请检查验证码或当前密码。',
+    account_code_reverify: '设置密码前，请再次验证邮箱。',
+    account_security_code: '邮箱验证码',
+    account_save_password: '保存密码',
+    account_no_orders: '暂无订单。',
+    account_orders_note: '以下是您的订单，按时间倒序排列。',
+    account_signout: '退出登录',
+    account_order_id: '订单',
+    account_order_total: '总额',
+    account_order_date: '下单时间',
+    account_order_status: '状态',
+    account_view_order: '查看',
+    account_back_to_orders: '返回我的订单',
+    account_loading: '加载中…',
+    account_unavailable: '账户信息加载失败，请重试。',
+    account_token_expired: '登录已过期，请重新登录。',
+    account_verify_note: '该邮箱需先完成验证后才能登录。',
+    // 账户 Phase 2 —— 密码登录 vs 验证码（快速登录 / 快速注册）。
+    account_tab_password: '密码登录',
+    account_tab_code: '验证码登录',
+    account_code_note: '我们会向您发送一个 6 位验证码，无需密码。',
+    account_code_send: '发送验证码',
+    account_code_sending: '发送中…',
+    account_code_sent: '验证码已发送，请查收邮件。',
+    account_code_enter: '请输入我们发送到您邮箱的 6 位验证码。',
+    account_code_placeholder: '000000',
+    account_code_verify: '验证并登录',
+    account_code_verifying: '验证中…',
+    account_code_resend: '重新发送',
+    account_code_resend_in: '重新发送（',
+    account_code_seconds: ' 秒）',
+    account_code_invalid: '验证码错误或已过期，请重试。',
+    account_code_required: '请输入 6 位验证码。',
+    account_code_rate_limited: '尝试次数过多，请稍后再试。',
+    account_register_success: '账户已创建，欢迎！',
+    account_register_failed: '账户创建失败，请重试。',
+    account_otp_unavailable: '验证码登录暂不可用，请稍后再试。',
   },
 };
 
@@ -276,6 +833,17 @@ function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
 function applyI18n() {
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-a11y]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nA11y)); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.setAttribute('title', t(el.dataset.i18nTitle)); });
+  // The footer "Contact us" link is a plain mailto: with no order context; keep
+  // its href in step with the current language (subject wording localizes).
+  const contactLink = document.getElementById('footerContactLink');
+  if (contactLink && supportEmail) contactLink.setAttribute('href', contactMailtoHref(''));
+  const headerContact = document.getElementById('headerContactLink');
+  if (headerContact && supportEmail) headerContact.setAttribute('href', contactMailtoHref(''));
+  // Keep the document's declared language in sync so screen readers and the
+  // browser announce the correct language for the rendered copy.
+  if (document.documentElement) document.documentElement.lang = lang;
 }
 function setLang(l) {
   lang = l;
@@ -283,245 +851,1647 @@ function setLang(l) {
   applyI18n();
   renderCategoryBar();
   renderProducts();
-  updateCart();
+  renderProductModal();
+  renderCart();
+  // Re-render any open modal whose content is built from t() at render time, so
+  // switching language never leaves a half-translated checkout or order panel.
+  if (document.getElementById('checkoutModal').classList.contains('open')) renderCheckout();
+  // Account modal: its title and body are built from t() at render time. Re-render
+  // it on language switch so the title (登录/注册 vs 我的账户) and form stay correct.
+  if (document.getElementById('accountModal').classList.contains('open')) {
+    if (!customerAccount || !customerToken) renderAccountSignIn();
+    else if (accountBodyKind === 'orders') showAccountOrders();
+    else if (accountBodyKind === 'profile') showAccountProfile();
+    else if (accountBodyKind === 'security') showAccountSecurity();
+    else if (accountBodyKind === 'order_detail' && accountActiveOrder) {
+      setAccountModalTitle(t('account_orders'));
+      document.getElementById('accountBody').innerHTML = accountOrderDetailHtml(accountActiveOrder);
+    } else showAccountHub();
+  }
+  if (document.getElementById('orderModal').classList.contains('open')) {
+    switch (orderBodyKind) {
+      case 'success': renderOrderSuccess(lastResolvedOrder); break;
+      case 'detail': renderOrderDetail(lastResolvedOrder); break;
+      case 'not_found': renderOrderNotFound(); break;
+      case 'unavailable': renderOrderServiceUnavailable(); break;
+      case 'canceled': renderPayPalCanceled(); break;
+      case 'lookup':
+      default: renderOrderLookupForm(); break;
+    }
+  }
 }
 
 // ===== State =====
-let cart = [];
+let products = [];
+let catalogState = 'loading';   // loading | ready | unavailable
+let regionId = '';
+// The countries the active region ships to, loaded from /store/regions. Empty
+// until ensureRegion() runs; the checkout treats "not loaded yet" as "loading"
+// rather than "nothing shippable".
+let shippableCountries = [];
+let cart = null;
+let cartState = 'idle';         // idle | loading | ready | error
 let currentCategory = 'all';
 let currentSort = 'popular';
 let searchQuery = '';
 let displayedProducts = 8;
+let openProductId = null;
+let modalImages = [];
+let pendingVariantId = '';
+let modalQty = 1;
+const cardVariant = {};
 
-const fmt = u => '$' + u.toFixed(2);
-
-// ===== Product Data (内置默认;后台 admin.html 保存的数据优先) =====
-const DEFAULT_PRODUCTS = []; // Fail closed until catalog.json is loaded.
-
-function loadProducts() { return DEFAULT_PRODUCTS; }
-
-let products = loadProducts();
-let catalogReady = false;
-
-// ===== Cart persistence:只存 id+qty,恢复时回填最新商品数据 =====
-function saveCart() {
-  try { localStorage.setItem(LS_CART, JSON.stringify(cart.map(i => ({ id: i.id, qty: i.qty })))); } catch (e) {}
-}
-
-function loadCart() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(LS_CART) || '[]');
-    cart = saved
-      .map(i => {
-        const p = products.find(x => x.id === i.id);
-        return p && p.active !== false ? { ...p, qty: PawSafe.quantity(i.qty) } : null;
-      })
-      .filter(Boolean);
-  } catch (e) { cart = []; }
-}
-
-// ===== Render =====
-const CATEGORY_LABELS = {
-  beds: { en: 'Beds', zh: '宠物床' },
-  scratchers: { en: 'Scratchers', zh: '猫抓板' },
-  dogs: { en: 'Dogs', zh: '狗狗用品' },
+// ===== Availability / price helpers =====
+const AVAILABILITY_KEYS = {
+  in_stock: 'in_stock', out_of_stock: 'out_of_stock', backorder: 'backorder', unknown: 'availability_unknown',
 };
+// store-api.js already reduced the raw variant to one of these states; the page
+// only translates it and decides whether the button may be used.
+const availabilityOf = variant => (variant && typeof variant.availability === 'string') ? variant.availability : 'unknown';
+const availabilityKey = variant => AVAILABILITY_KEYS[availabilityOf(variant)] || 'availability_unknown';
+const availabilityText = variant => t(availabilityKey(variant));
+// Only a *known* sold-out variant is blocked here. When the shop did not tell us
+// the stock level we let the attempt through and let the server be the
+// authority, instead of inventing an answer.
+const isAddable = variant => !!variant && ['in_stock', 'backorder', 'unknown'].includes(availabilityOf(variant));
 
+function selectedVariantFor(product) {
+  if (!product || !product.variants.length) return null;
+  const chosen = cardVariant[product.id];
+  return product.variants.find(v => v.id === chosen) || product.variants[0];
+}
+
+// ===== Render: catalog =====
 function renderCategoryBar() {
-  const cats = [...new Set(products.filter(p => p.active !== false).map(p => safeToken(p.category)).filter(Boolean))];
-  const label = c => {
-    const l = CATEGORY_LABELS[c];
-    if (!l) return safeHtml(c);
-    return typeof l === 'string' ? l : (l[lang] || l.en);
-  };
+  const section = document.getElementById('categorySection');
+  const groups = [...new Set(products.map(p => safeToken(p.group)).filter(Boolean))];
+  if (!groups.length) { section.classList.add('hidden'); document.getElementById('categoryBar').innerHTML = ''; return; }
+  section.classList.remove('hidden');
+  const buttonClass = active => active
+    ? 'category-btn px-4 py-1.5 bg-slate-900 text-white rounded-full text-sm whitespace-nowrap'
+    : 'category-btn px-4 py-1.5 text-slate-600 rounded-full text-sm whitespace-nowrap hover:bg-slate-100';
   document.getElementById('categoryBar').innerHTML =
-    `<button onclick="filterProducts('all', event)" class="category-btn active px-4 py-1.5 bg-slate-900 text-white rounded-full text-sm whitespace-nowrap">${t('cat_all')}</button>` +
-    cats.map(c =>
-      `<button onclick="filterProducts('${c}', event)" class="category-btn px-4 py-1.5 text-slate-600 rounded-full text-sm whitespace-nowrap hover:bg-slate-100">${safeHtml(label(c))}</button>`
+    `<button onclick="filterProducts('all', event)" class="${buttonClass(currentCategory === 'all')}">${t('cat_all')}</button>` +
+    groups.map(g =>
+      `<button onclick="filterProducts('${g}', event)" class="${buttonClass(currentCategory === g)}">${safeHtml(g)}</button>`
     ).join('');
 }
 
-function productImages(p) {
-  if (Array.isArray(p.images) && p.images.length) return p.images.map(safeUrl).filter(Boolean);
-  if (p.imageUrl) return [safeUrl(p.imageUrl)].filter(Boolean);
-  return [];
+function productVisual(product, iconClass, imgClass) {
+  const first = imgUrl(product.thumbnail || (product.images && product.images[0]) || '');
+  return first
+    ? `<img src="${first}" alt="${safeHtml(localizedTitle(product))}" class="${imgClass}" loading="lazy">`
+    : `<i class="fas fa-box ${iconClass}"></i>`;
 }
 
-function productVisual(p, iconClass, imgClass) {
-  const imgs = productImages(p);
-  return imgs.length
-    ? `<img src="${imgs[0]}" alt="${safeHtml(p.name)}" class="${imgClass}" loading="lazy">`
-    : `<i class="fas ${safeIcon(p.icon)} ${iconClass}"></i>`;
+function variantPicker(product, onchange) {
+  if (product.variants.length < 2) return '';
+  const selected = selectedVariantFor(product);
+  return `<select onclick="event.stopPropagation()" onchange="${onchange}" class="w-full mb-2 px-2 py-1.5 border border-slate-200 rounded text-xs">
+    ${product.variants.map(v => `<option value="${safeToken(v.id)}"${selected && selected.id === v.id ? ' selected' : ''}>${safeHtml(v.title || v.sku || '')}${v.availability === 'out_of_stock' ? ' — ' + t('out_of_stock') : ''}</option>`).join('')}
+  </select>`;
 }
+
+function priceHtml(product) {
+  if (product.price === null) return `<span class="text-sm text-slate-400">—</span>`;
+  const prefix = product.priceVaries ? `<span class="text-xs text-slate-500 mr-1">${t('from_price')}</span>` : '';
+  return `${prefix}<span class="font-bold">${money(product.price)}</span>`;
+}
+
 function renderProducts() {
   const grid = document.getElementById('productGrid');
-  const live = products.filter(p => p.active !== false);
-  let filtered = currentCategory === 'all' ? [...live] : live.filter(p => p.category === currentCategory);
+  const loadMore = document.getElementById('loadMoreContainer');
 
-  if (searchQuery) {
-    filtered = filtered.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()));
+  if (catalogState === 'loading') {
+    grid.innerHTML = Array(8).fill(0).map(() => `
+      <div class="bg-white border border-slate-100 rounded-lg overflow-hidden">
+        <div class="aspect-square bg-slate-100 animate-pulse"></div>
+        <div class="p-3 space-y-2">
+          <div class="h-3 bg-slate-100 rounded animate-pulse"></div>
+          <div class="h-3 bg-slate-100 rounded w-2/3 animate-pulse"></div>
+          <div class="h-4 bg-slate-100 rounded w-1/3 animate-pulse"></div>
+        </div>
+      </div>`).join('');
+    loadMore.classList.add('hidden');
+    return;
   }
-
-  switch (currentSort) {
-    case 'price-low': filtered.sort((a, b) => a.price - b.price); break;
-    case 'price-high': filtered.sort((a, b) => b.price - a.price); break;
-  }
-
-  const displayed = filtered.slice(0, displayedProducts);
-
-  if (displayed.length === 0) {
-    grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400">${t('no_products')}</div>`;
-    document.getElementById('loadMoreContainer').style.display = 'none';
+  if (catalogState === 'unavailable') {
+    grid.innerHTML = `<div class="col-span-full text-center py-12">
+      <i class="fas fa-wifi text-4xl text-slate-200 mb-4"></i>
+      <p class="text-slate-500 mb-4">${t('catalog_unavailable')}</p>
+      <button onclick="retryBootstrap()" class="px-5 py-2 border border-slate-200 text-sm rounded-lg hover:bg-slate-50">${t('retry')}</button>
+    </div>`;
+    loadMore.classList.add('hidden');
     return;
   }
 
-  grid.innerHTML = displayed.map(p => `
-    <div class="bg-white border border-slate-100 rounded-lg overflow-hidden cursor-pointer hover:shadow-md transition-shadow fade-in" onclick="location.href='product.html?id=${safeId(p.id)}'">
+  let filtered = currentCategory === 'all' ? [...products] : products.filter(p => p.group === currentCategory);
+  if (searchQuery) {
+    const needle = searchQuery.toLowerCase();
+    filtered = filtered.filter(p => localizedTitle(p).toLowerCase().includes(needle));
+  }
+  switch (currentSort) {
+    case 'price-low': filtered.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity)); break;
+    case 'price-high': filtered.sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity)); break;
+  }
+
+  if (filtered.length === 0) {
+    const emptyShop = products.length === 0;
+    grid.innerHTML = `<div class="col-span-full text-center py-12">
+      <i class="fas ${emptyShop ? 'fa-box-open' : 'fa-search'} text-4xl text-slate-200 mb-4"></i>
+      <p class="text-slate-500 mb-1">${emptyShop ? t('no_products') : t('no_matches')}</p>
+      <p class="text-xs text-slate-400">${emptyShop ? t('no_products_note') : t('no_matches_note')}</p>
+    </div>`;
+    loadMore.classList.add('hidden');
+    return;
+  }
+
+  const displayed = filtered.slice(0, displayedProducts);
+  grid.innerHTML = displayed.map(p => {
+    const variant = selectedVariantFor(p);
+    const addable = variant ? isAddable(variant) : false;
+    return `
+    <div class="bg-white border border-slate-100 rounded-lg overflow-hidden cursor-pointer hover:shadow-md transition-shadow fade-in" onclick="openProduct('${safeToken(p.id)}')">
       <div class="relative aspect-square bg-slate-50 flex items-center justify-center overflow-hidden">
         ${productVisual(p, 'text-5xl text-slate-300', 'absolute inset-0 w-full h-full object-cover')}
-        ${p.originalPrice > p.price ? `<span class="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">-${Math.round((1 - p.price / p.originalPrice) * 100)}%</span>` : ''}
       </div>
       <div class="p-3">
-        <h3 class="text-sm font-medium mb-2 line-clamp-2">${safeHtml(p.name)}</h3>
+        <h3 class="text-sm font-medium mb-1 line-clamp-2">${safeHtml(localizedTitle(p) || localizedFallback())}</h3>
+        <p class="text-xs text-slate-400 mb-2">${variant ? safeHtml(availabilityText(variant)) : ''}</p>
+        ${variantPicker(p, `pickCardVariant('${safeToken(p.id)}', this.value)`)}
         <div class="flex items-center justify-between">
-          <div>
-            <span class="font-bold">${fmt(p.price)}</span>
-            <span class="text-xs text-slate-400 line-through ml-1">${fmt(p.originalPrice)}</span>
-          </div>
-          <button onclick="event.stopPropagation(); addToCart(${safeId(p.id)})" class="w-7 h-7 bg-slate-900 text-white rounded flex items-center justify-center hover:bg-slate-700" aria-label="Add to cart">
+          <div>${priceHtml(p)}</div>
+          <button onclick="event.stopPropagation(); addToCart('${safeToken(p.id)}')" ${addable ? '' : 'disabled'} class="hit ${addable ? 'bg-slate-900 hover:bg-slate-700' : 'bg-slate-300 cursor-not-allowed'} text-white rounded flex items-center justify-center" aria-label="${t('add_to_cart')}">
             <i class="fas fa-plus text-xs"></i>
           </button>
         </div>
       </div>
+    </div>`;
+  }).join('');
+
+  if (filtered.length > displayedProducts) loadMore.classList.remove('hidden');
+  else loadMore.classList.add('hidden');
+}
+
+// ===== Render: product detail =====
+function openProduct(id) {
+  const product = products.find(p => p.id === id);
+  if (!product) return;
+  openProductId = product.id;
+  modalQty = 1;
+  renderProductModal();
+  document.getElementById('productModal').classList.add('open');
+  syncPageScrollLock();
+}
+function closeProduct() {
+  openProductId = null;
+  document.getElementById('productModal').classList.remove('open');
+  syncPageScrollLock();
+}
+
+// Stock hint: "only a few left" only when the shop actually reported a low
+// number. We never invent scarcity the server did not give us.
+function stockHint(variant) {
+  if (!variant) return '';
+  const q = variant.inventoryQuantity;
+  if (variant.availability === 'in_stock' && typeof q === 'number' && q > 0 && q <= 5) return t('low_stock');
+  return '';
+}
+
+function renderProductModal() {
+  if (!openProductId) return;
+  const product = products.find(p => p.id === openProductId);
+  if (!product) return;
+  const variant = selectedVariantFor(product);
+  const images = product.images.map(imgUrl).filter(Boolean);
+  modalImages = images;
+  const addable = variant ? isAddable(variant) : false;
+  const stockNote = stockHint(variant);
+  const title = localizedTitle(product) || localizedFallback();
+  const subtitle = localizedCopy(product, 'subtitle');
+  const description = localizedCopy(product, 'description');
+  const body = document.getElementById('productModalBody');
+  body.innerHTML = `
+    <div class="grid gap-8 lg:grid-cols-2 lg:gap-12">
+      <div class="min-w-0">
+        ${images.length
+          ? `<div class="aspect-square bg-slate-50 rounded-xl overflow-hidden mb-4"><img id="modalMainImage" src="${images[0]}" alt="${safeHtml(title)}" class="w-full h-full object-contain"></div>
+             ${images.length > 1 ? `<div class="flex gap-2 sm:gap-3 overflow-x-auto pb-1">${images.map((u, i) => `<img src="${u}" data-thumb onclick="setModalImage(${i})" class="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-cover rounded-lg cursor-pointer border-2 ${i === 0 ? 'border-slate-900' : 'border-transparent'} hover:border-slate-400">`).join('')}</div>` : ''}`
+          : `<div class="aspect-square bg-slate-50 rounded-xl flex items-center justify-center"><i class="fas fa-box text-6xl text-slate-300"></i></div>`}
+      </div>
+      <div class="min-w-0">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-2">${safeHtml(title)}</h2>
+        ${subtitle ? `<p class="text-sm sm:text-base text-slate-500 mb-3">${safeHtml(subtitle)}</p>` : ''}
+        <div class="flex items-center gap-3 mb-3">${priceHtml(product)}</div>
+        <p class="text-sm ${addable ? 'text-emerald-600' : 'text-red-500'} mb-1">${variant ? safeHtml(availabilityText(variant)) : ''}${stockNote ? ` <span class="text-amber-600">· ${stockNote}</span>` : ''}</p>
+        ${variant && variant.sku ? `<p class="text-xs text-slate-400 mb-4">${t('sku')}: ${safeHtml(variant.sku)}</p>` : ''}
+        ${variantPicker(product, `pickModalVariant('${safeToken(product.id)}', this.value)`)}
+        <div class="flex items-center gap-3 mb-4">
+          <label class="text-sm text-slate-600" for="modalQty">${t('quantity')}</label>
+          <div class="flex items-center border border-slate-200 rounded-lg">
+            <button onclick="setModalQty(-1)" class="w-10 h-10 flex items-center justify-center text-slate-600 hover:bg-slate-50 rounded-l-lg" aria-label="${t('a11y_decrease')}">−</button>
+            <span id="modalQtyValue" class="w-10 text-center text-sm">${modalQty}</span>
+            <button onclick="setModalQty(1)" class="w-10 h-10 flex items-center justify-center text-slate-600 hover:bg-slate-50 rounded-r-lg" aria-label="${t('a11y_increase')}">+</button>
+          </div>
+        </div>
+        <button onclick="addToCart('${safeToken(product.id)}', true)" ${addable ? '' : 'disabled'} class="w-full py-3.5 ${addable ? 'bg-slate-900 hover:bg-slate-700' : 'bg-slate-300 cursor-not-allowed'} text-white text-base font-medium rounded-lg transition-colors">${t('add_to_cart')}</button>
+        <p class="mt-3 text-sm text-slate-500">${t('trust_line')}</p>
+        <details class="mt-4 border-t border-slate-100 pt-3" open>
+          <summary class="text-sm font-medium cursor-pointer select-none">${t('shipping_heading')}</summary>
+          <p class="text-sm text-slate-600 mt-2">${t('shipping_details')} <a href="shipping.html" class="underline text-slate-900 hover:text-slate-500">${t('footer_shipping')}</a></p>
+          <p class="text-sm text-slate-600 mt-2">${t('returns_details')} <a href="returns.html" class="underline text-slate-900 hover:text-slate-500">${t('footer_returns')}</a></p>
+        </details>
+      </div>
     </div>
-  `).join('');
-
-  document.getElementById('loadMoreContainer').style.display =
-    filtered.length > displayedProducts ? 'block' : 'none';
+    ${description ? `
+    <div class="mt-10 pt-6 border-t border-slate-100">
+      <h3 class="font-bold mb-3">${t('desc_heading')}</h3>
+      <p class="text-sm sm:text-base text-slate-600 leading-relaxed whitespace-pre-line max-w-4xl">${safeHtml(description)}</p>
+    </div>` : ''}`;
 }
 
-// ===== Search / Filter / Sort =====
+// Clicking a thumbnail swaps the large image without re-rendering the modal.
+function setModalImage(index) {
+  const main = document.getElementById('modalMainImage');
+  if (main && modalImages[index]) main.src = modalImages[index];
+  document.querySelectorAll('#productModalBody [data-thumb]').forEach((el, i) => {
+    el.classList.toggle('border-slate-900', i === index);
+    el.classList.toggle('border-transparent', i !== index);
+  });
+}
+
+// Quantity stepper inside the product detail modal.
+function setModalQty(delta) {
+  modalQty = Math.max(1, modalQty + delta);
+  const el = document.getElementById('modalQtyValue');
+  if (el) el.textContent = modalQty;
+}
+
+// ===== Search / filter / sort =====
 let searchTimer;
-function handleSearch() {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    searchQuery = document.getElementById('searchInput').value;
-    displayedProducts = 8;
-    renderProducts();
-  }, 300);
+function searchFieldValue(source) {
+  const el = source && typeof source.value === 'string' ? source : document.getElementById('searchInput');
+  return el ? el.value : '';
 }
-
+function commitSearch(source) {
+  const value = searchFieldValue(source);
+  ['searchInput', 'searchInputMobile'].forEach(id => {
+    const box = document.getElementById(id);
+    if (box && box !== source) box.value = value;
+  });
+  searchQuery = value;
+  displayedProducts = 8;
+  renderProducts();
+}
+function handleSearch(source) {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => commitSearch(source), 300);
+}
 function loadMore() { displayedProducts += 8; renderProducts(); }
 
-function filterProducts(category, ev) {
-  currentCategory = category;
+function filterProducts(group, ev) {
+  currentCategory = group;
   displayedProducts = 8;
   document.querySelectorAll('.category-btn').forEach(b => {
     b.classList.remove('bg-slate-900', 'text-white');
     b.classList.add('text-slate-600');
   });
-  ev.target.classList.add('bg-slate-900', 'text-white');
-  ev.target.classList.remove('text-slate-600');
+  if (ev && ev.target) {
+    ev.target.classList.add('bg-slate-900', 'text-white');
+    ev.target.classList.remove('text-slate-600');
+  }
   renderProducts();
 }
-
 function sortProducts() {
   currentSort = document.getElementById('sortSelect').value;
   renderProducts();
 }
+function pickCardVariant(productId, variantId) { cardVariant[productId] = variantId; renderProducts(); }
+function pickModalVariant(productId, variantId) { cardVariant[productId] = variantId; renderProducts(); renderProductModal(); }
 
-
-// ===== Product Modal =====
-
-
-
-
-
-// ===== Cart =====
-function addToCart(id) {
-  const p = products.find(x => x.id === id);
-  if (!p) return;
-  const existing = cart.find(item => item.id === id);
-  if (existing) existing.qty++;
-  else cart.push({ ...p, qty: 1 });
-  updateCart();
-  showToast(t('toast_added'));
+// ===== Cart (real Medusa cart, guest checkout) =====
+function persistCartId(id) {
+  try {
+    if (id) localStorage.setItem(LS_CART_ID, id);
+    else localStorage.removeItem(LS_CART_ID);
+  } catch (_) {}
 }
 
-
-
-function removeFromCart(id) {
-  cart = cart.filter(item => item.id !== id);
-  updateCart();
+async function ensureRegion() {
+  if (regionId) return regionId;
+  const regions = await store.regions();
+  if (regions.length) {
+    regionId = regions[0].id;
+    // Cache the authoritative list of countries this region ships to. It is the
+    // single source of truth for the checkout country selector: the default
+    // recommendation comes from it, and a country that is not on it can never
+    // be used to reach payment.
+    shippableCountries = (regions[0].countries || []).map(c => ({ code: String(c.code || '').toLowerCase(), name: String(c.name || '') }));
+  }
+  return regionId;
 }
 
-function updateCartQty(id, delta) {
-  const item = cart.find(i => i.id === id);
-  if (item) {
-    item.qty += delta;
-    if (item.qty < 1) removeFromCart(id);
-    else updateCart();
+async function ensureCart() {
+  if (cart && cart.id && !cart.completed) return cart;
+  // A completed cart (order already placed) can't be added to; start fresh.
+  if (cart && cart.completed) { cart = null; }
+  await ensureRegion();
+  const created = await store.createCart(regionId);
+  if (!created) throw new Error('cart_not_created');
+  cart = created;
+  persistCartId(cart.id);
+  return cart;
+}
+
+// Drop the in-memory cart and its stored id so the next action builds a new
+// one. Used when a cart turns out to be completed (order placed) and Medusa
+// refuses any further mutation on it.
+function resetCart() {
+  cart = null;
+  cartState = 'idle';
+  persistCartId(null);
+  renderCart();
+}
+
+async function restoreCart() {
+  let stored = null;
+  try { stored = localStorage.getItem(LS_CART_ID); } catch (_) { stored = null; }
+  if (!stored) return;
+  cartState = 'loading';
+  renderCart();
+  const found = await store.getCart(stored);
+  if (found) { cart = found; cartState = 'ready'; }
+  else { cart = null; cartState = 'idle'; persistCartId(null); }
+}
+
+async function addToCart(productId, fromModal) {
+  const product = products.find(p => p.id === productId);
+  if (!product) return;
+  const variant = selectedVariantFor(product);
+  if (!variant) { showToast(t('add_failed')); return; }
+  const qty = fromModal ? (modalQty || 1) : 1;
+  pendingVariantId = variant.id;
+  renderProducts();
+  try {
+    await ensureCart();
+    cart = await store.addLineItem(cart.id, variant.id, qty);
+    cartState = 'ready';
+    persistCartId(cart.id);
+    renderCart();
+    showToast(t('toast_added'));
+    if (fromModal) {
+      closeProduct();
+      openCart();
+    } else {
+      openCart();
+    }
+  } catch (error) {
+    // The cart was completed by an order we didn't create here (e.g. the
+    // buyer approved in PayPal and the webhook placed the order). Recover by
+    // starting a fresh cart and retrying the exact same add — no refresh.
+    if (error && error.kind === 'cart_completed') {
+      resetCart();
+      try {
+        await ensureCart();
+        cart = await store.addLineItem(cart.id, variant.id, qty);
+        cartState = 'ready';
+        persistCartId(cart.id);
+        renderCart();
+        showToast(t('toast_added'));
+        openCart();
+        return;
+      } catch (retryError) {
+        cartState = cart ? 'ready' : 'error';
+        renderCart();
+        showToast(retryError && retryError.kind === 'network' ? t('shop_unreachable') : t('add_failed'));
+        return;
+      }
+    }
+    cartState = cart ? 'ready' : 'error';
+    renderCart();
+    showToast(error && error.kind === 'network' ? t('shop_unreachable') : t('add_failed'));
+  } finally {
+    pendingVariantId = '';
+    renderProducts();
   }
 }
 
-function updateCart() {
-  const count = cart.reduce((s, i) => s + i.qty, 0);
-  const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+async function changeQty(lineId, delta) {
+  if (!cart) return;
+  const item = cart.items.find(i => i.id === lineId);
+  if (!item) return;
+  const next = item.quantity + delta;
+  try {
+    cart = next < 1 ? await store.removeLineItem(cart.id, lineId) : await store.updateLineItem(cart.id, lineId, next);
+    cartState = 'ready';
+    renderCart();
+  } catch (error) {
+    if (error && error.kind === 'cart_completed') {
+      resetCart();
+      showToast(t('cart_refreshed'));
+      return;
+    }
+    showToast(t('cart_failed'));
+  }
+}
 
+async function removeLine(lineId) {
+  if (!cart) return;
+  try {
+    cart = await store.removeLineItem(cart.id, lineId);
+    cartState = 'ready';
+    renderCart();
+  } catch (error) {
+    if (error && error.kind === 'cart_completed') {
+      resetCart();
+      showToast(t('cart_refreshed'));
+      return;
+    }
+    showToast(t('cart_failed'));
+  }
+}
+
+function renderCart() {
+  const items = cart ? cart.items : [];
+  const count = items.reduce((sum, item) => sum + item.quantity, 0);
   document.getElementById('cartCount').textContent = count;
+  const cartBadge = document.getElementById('cartCount');
+  if (count > 0) cartBadge.classList.remove('hidden');
+  else cartBadge.classList.add('hidden');
   document.getElementById('cartItemCount').textContent = `(${count})`;
-  document.getElementById('cartSubtotal').textContent = fmt(total);
+  // Every figure below comes from the Medusa cart, never recomputed locally.
+  document.getElementById('cartSubtotal').textContent = money(cart && cart.subtotal !== null ? cart.subtotal : 0);
+  const shipEl = document.getElementById('cartShipping');
+  if (shipEl) {
+    shipEl.textContent = cart && cart.shippingTotal !== null && count > 0
+      ? money(cart.shippingTotal)
+      : (count > 0 ? t('shipping_at_checkout') : money(0));
+  }
+  const taxEl = document.getElementById('cartTax');
+  if (taxEl) {
+    taxEl.textContent = cart && cart.taxTotal !== null && count > 0
+      ? money(cart.taxTotal)
+      : (count > 0 ? t('taxes_at_checkout') : money(0));
+  }
 
   const container = document.getElementById('cartItems');
-  if (cart.length === 0) {
-    container.innerHTML = `<div class="text-center py-12 text-slate-400">${t('cart_empty')}</div>`;
-  } else {
-    container.innerHTML = cart.map(item => `
-      <div class="flex gap-3 py-3 border-b border-slate-100 fade-in">
-        <div class="w-16 h-16 bg-slate-50 rounded flex-shrink-0 flex items-center justify-center overflow-hidden">
-          ${productVisual(item, 'text-2xl text-slate-300', 'w-full h-full object-cover')}
-        </div>
-        <div class="flex-1">
-          <h4 class="text-sm font-medium mb-1">${safeHtml(item.name)}</h4>
-          <div class="font-bold text-sm mb-2">${fmt(item.price)}</div>
-          <div class="flex items-center justify-between">
-            <div class="flex items-center border border-slate-200 rounded">
-              <button onclick="updateCartQty(${item.id}, -1)" class="w-6 h-6 flex items-center justify-center">-</button>
-              <span class="w-8 text-center text-sm">${item.qty}</span>
-              <button onclick="updateCartQty(${item.id}, 1)" class="w-6 h-6 flex items-center justify-center">+</button>
-            </div>
-            <button onclick="removeFromCart(${item.id})" class="text-slate-400 hover:text-red-500" aria-label="Remove">
-              <i class="fas fa-trash text-xs"></i>
-            </button>
+  if (cartState === 'loading') {
+    container.innerHTML = `<div class="text-center py-12 text-slate-400">${t('loading')}</div>`;
+    return;
+  }
+  if (cartState === 'error') {
+    container.innerHTML = `<div class="text-center py-12 text-slate-500">${t('cart_unavailable')}</div>`;
+    return;
+  }
+  if (!items.length) {
+    container.innerHTML = `<div class="text-center py-12">
+      <i class="fas fa-shopping-bag text-4xl text-slate-200 mb-4"></i>
+      <p class="text-slate-500 mb-4">${t('cart_empty')}</p>
+      <button onclick="closeCart()" class="px-5 py-2 border border-slate-200 text-sm rounded-lg hover:bg-slate-50">${t('cart_continue')}</button>
+    </div>`;
+    return;
+  }
+  container.innerHTML = items.map(item => {
+    const thumb = imgUrl(item.thumbnail);
+    const title = localizedCartItemTitle(item) || localizedFallback();
+    return `
+    <div class="flex gap-3 py-3 border-b border-slate-100 fade-in">
+      <div class="w-16 h-16 bg-slate-50 rounded flex-shrink-0 flex items-center justify-center overflow-hidden">
+        ${thumb ? `<img src="${thumb}" alt="${safeHtml(title)}" class="w-full h-full object-cover" loading="lazy">` : `<i class="fas fa-box text-2xl text-slate-300"></i>`}
+      </div>
+      <div class="flex-1 min-w-0">
+        <h4 class="text-sm font-medium mb-0.5 truncate">${safeHtml(title)}</h4>
+        ${item.variantTitle ? `<p class="text-xs text-slate-500 mb-0.5">${t('variant')}: ${safeHtml(item.variantTitle)}</p>` : ''}
+        ${item.sku ? `<p class="text-xs text-slate-400 mb-0.5">${t('sku')}: ${safeHtml(item.sku)}</p>` : ''}
+        <div class="text-sm mb-2">${money(item.unitPrice)} <span class="text-xs text-slate-400">× ${item.quantity}</span>${item.lineTotal === null ? '' : ` <span class="text-xs text-slate-500">= ${money(item.lineTotal)}</span>`}</div>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center border border-slate-200 rounded">
+            <button onclick="changeQty('${safeToken(item.id)}', -1)" class="hit flex items-center justify-center" aria-label="${t('a11y_decrease')}">-</button>
+            <span class="w-8 text-center text-sm">${item.quantity}</span>
+            <button onclick="changeQty('${safeToken(item.id)}', 1)" class="hit flex items-center justify-center" aria-label="${t('a11y_increase')}">+</button>
           </div>
+          <button onclick="removeLine('${safeToken(item.id)}')" class="hit flex items-center justify-center text-slate-400 hover:text-red-500" aria-label="${t('a11y_remove')}">
+            <i class="fas fa-trash text-xs"></i>
+          </button>
         </div>
       </div>
-    `).join('');
+    </div>`;
+  }).join('');
+}
+
+// One page-scroll lock for the shop overlays. The account window keeps its own
+// lock (it restores the exact scroll position), so this stays out of its way.
+function syncPageScrollLock() {
+  if (accountScrollPosition !== null) return;
+  const open = ['cartDrawer', 'productModal', 'checkoutModal', 'orderModal', 'waitlistModal'].some(id => {
+    const el = document.getElementById(id);
+    return el && el.classList.contains('open');
+  });
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+
+// Escape closes only the front overlay. Later nodes in the page sit on top
+// when several share the same layer, so this list is top-first.
+function closeFrontOverlay() {
+  const order = [
+    ['waitlistModal', closeWaitlist],
+    ['accountModal', closeAccount],
+    ['orderModal', closeOrder],
+    ['checkoutModal', closeCheckout],
+    ['productModal', closeProduct],
+    ['cartDrawer', closeCart],
+  ];
+  for (const [id, close] of order) {
+    const el = document.getElementById(id);
+    if (el && el.classList.contains('open')) { close(); return; }
   }
-  if (catalogReady) saveCart();
 }
 
-function openCart() { document.getElementById('cartDrawer').classList.add('open'); }
-function closeCart() { document.getElementById('cartDrawer').classList.remove('open'); }
-
-// ===== Prelaunch sales gate =====
-function checkout() {
-  if (cart.length === 0) { showToast(t('cart_empty')); return; }
-  closeCart();
-  openWaitlist();
+function openCart() {
+  document.getElementById('cartDrawer').classList.add('open');
+  const backdrop = document.getElementById('cartBackdrop');
+  if (backdrop) backdrop.classList.remove('hidden');
+  syncPageScrollLock();
+}
+function closeCart() {
+  document.getElementById('cartDrawer').classList.remove('open');
+  const backdrop = document.getElementById('cartBackdrop');
+  if (backdrop) backdrop.classList.add('hidden');
+  syncPageScrollLock();
 }
 
-// ===== Waitlist(免费预留,零资金验证需求) =====
-let waitlistProductId = null;
+// ===== Checkout: real cart -> email -> address -> shipping option -> totals -> payment boundary =====
+// Everything the visitor enters is written back to the Medusa cart, and every
+// total shown is the value Medusa computed. There is no payment provider wired
+// to the US region yet, so "Confirm and pay" stops at that boundary -- it never
+// creates an order and never pretends payment.
+let checkoutShippingOptions = [];
+let checkoutSelectedOption = '';
 
-function openWaitlist(productId) {
-  waitlistProductId = productId || null;
+// The 50 US states + DC + populated territories, keyed by the two-letter code
+// Medusa expects in `address.province`. This is the only "valid US state" list
+// the checkout accepts: an entry not on it (or a free-typed value for a US
+// address) is rejected with a field-level error instead of being sent upstream.
+const US_STATES = {
+  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California',
+  CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', FL: 'Florida', GA: 'Georgia',
+  HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa',
+  KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland',
+  MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri',
+  MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey',
+  NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio',
+  OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
+  SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont',
+  VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming',
+  DC: 'District of Columbia',
+  AS: 'American Samoa', GU: 'Guam', MP: 'Northern Mariana Islands', PR: 'Puerto Rico', VI: 'U.S. Virgin Islands',
+};
+
+// Per-field validation errors for the checkout address form, keyed by draft
+// field. Rendered inline next to each input; an empty string means valid. This
+// is the frontend's first pass — the server (Medusa region + service-zone
+// scoping) is still the final authority at completion time.
+let checkoutFieldErrors = {};
+
+function resetCheckoutFieldErrors() {
+  checkoutFieldErrors = {};
+}
+
+function setFieldError(field, message) { checkoutFieldErrors[field] = message || ''; }
+
+// Structured address validation for the selected country. Returns a map of
+// { field: message } (empty = valid). "Where it is wrong and how to fix it" is
+// encoded in each message, never a single generic error.
+function validateAddress(draft) {
+  const errs = {};
+  const country = (draft.countryCode || '').trim().toLowerCase();
+  const first = (draft.firstName || '').trim();
+  const last = (draft.lastName || '').trim();
+  const address1 = (draft.address1 || '').trim();
+  const city = (draft.city || '').trim();
+  const province = (draft.province || '').trim();
+  const postal = (draft.postalCode || '').trim();
+
+  if (!first) errs.firstName = t('co_first_required');
+  if (!last) errs.lastName = t('co_last_required');
+  if (!address1) errs.address1 = t('co_address1_required');
+  if (!city) errs.city = t('co_city_required');
+  if (!country) errs.countryCode = t('co_country_required');
+
+  if (country === 'us') {
+    // United States: the state must be a real code and the ZIP must match
+    // either 5 digits or ZIP+4.
+    if (!province) errs.province = t('co_state_required');
+    else if (!US_STATES[province.toUpperCase()]) errs.province = t('co_state_invalid');
+    if (!postal) errs.postalCode = t('co_postal_required');
+    else if (!/^\d{5}(-\d{4})?$/.test(postal)) errs.postalCode = t('co_postal_invalid');
+  } else {
+    // Non-US: only require the fields to be present; we do not impose a US ZIP
+    // shape (and never a "no CJK characters" rule) on a foreign address.
+    if (!province) errs.province = t('co_province_required');
+    if (!postal) errs.postalCode = t('co_postal_required');
+  }
+  return errs;
+}
+
+// Local draft of every checkout field. The visitor types into the DOM, but the
+// DOM is rebuilt on every shipping-option render, so the draft — not the DOM and
+// not the cart's server state — is the source of truth for what they typed.
+// A field stays in the draft until placeOrder() writes it back to the cart, so
+// selecting or switching a shipping method can never blank a field the visitor
+// already filled in.
+let checkoutDraft = {
+  email: '',
+  firstName: '', lastName: '',
+  address1: '', address2: '',
+  city: '', province: '', postalCode: '', countryCode: '',
+};
+
+// Seed the draft from the cart's server state (what Medusa already knows) and
+// never clear a value that is already there, so reopening checkout restores
+// anything saved on a previous visit without resetting freshly-typed fields.
+function seedCheckoutDraftFromCart() {
+  if (!cart) return;
+  if (cart.email && !checkoutDraft.email) checkoutDraft.email = cart.email;
+  const addr = cart.shippingAddress || {};
+  if (addr.firstName && !checkoutDraft.firstName) checkoutDraft.firstName = addr.firstName;
+  if (addr.lastName && !checkoutDraft.lastName) checkoutDraft.lastName = addr.lastName;
+  if (addr.address1 && !checkoutDraft.address1) checkoutDraft.address1 = addr.address1;
+  if (addr.address2 && !checkoutDraft.address2) checkoutDraft.address2 = addr.address2;
+  if (addr.city && !checkoutDraft.city) checkoutDraft.city = addr.city;
+  if (addr.province && !checkoutDraft.province) checkoutDraft.province = addr.province;
+  if (addr.postalCode && !checkoutDraft.postalCode) checkoutDraft.postalCode = addr.postalCode;
+  if (addr.countryCode && !checkoutDraft.countryCode) checkoutDraft.countryCode = addr.countryCode;
+}
+
+// Write a single field back into the local draft. Exposed globally so the
+// inline `oninput` handlers can update the draft without touching `let` scope.
+function setDraft(field, value) { checkoutDraft[field] = value; }
+
+async function checkout() {
+  if (!cart || !cart.items.length) { showToast(t('cart_empty')); return; }
+  checkoutSelectedOption = '';
+  checkoutShippingOptions = [];
+  resetCheckoutFieldErrors();
+  // Ensure we know the shippable countries before drawing the country selector.
+  try { await ensureRegion(); } catch (_) { /* region already cached or shop unreachable */ }
+  seedCheckoutDraftFromCart();
+  // Recommend the configured default country when the visitor has not already
+  // chosen one, but never overwrite an explicit choice. The recommendation is a
+  // default only and the buyer can switch to any other shippable country.
+  if (!checkoutDraft.countryCode) {
+    const preferred = recommendedCountryCode();
+    if (preferred) checkoutDraft.countryCode = preferred;
+  }
+  renderCheckout();
+  document.getElementById('checkoutModal').classList.add('open');
+  syncPageScrollLock();
+  await refreshCheckoutShippingOptions();
+  renderCheckout();
+}
+
+// The default country to recommend: the configured default if it is actually
+// shippable, otherwise the first shippable country. Falls back to '' when the
+// list is not loaded yet.
+function recommendedCountryCode() {
+  const configured = String(CONFIG.defaultCountry || '').toLowerCase();
+  if (configured && shippableCountries.some(c => c.code === configured)) return configured;
+  return shippableCountries.length ? shippableCountries[0].code : '';
+}
+
+// True when the given country code is on the region's shippable list. When the
+// list is still empty (not yet loaded) we do NOT treat it as "not shippable" —
+// that would wrongly block the very first render.
+function isShippableCountry(code) {
+  const c = String(code || '').toLowerCase();
+  if (!shippableCountries.length) return true;
+  return shippableCountries.some(x => x.code === c);
+}
+
+// Reload the shipping options Medusa actually offers for the cart's current
+// address. A country/region outside the service zone yields an empty list, which
+// the checkout turns into "cannot ship here" instead of letting the buyer pay.
+async function refreshCheckoutShippingOptions() {
+  if (!cart) return;
+  try {
+    checkoutShippingOptions = await store.listShippingOptions(cart.id);
+    if (checkoutShippingOptions.length && cart.shippingMethods && cart.shippingMethods.length) {
+      const current = cart.shippingMethods[0] && cart.shippingMethods[0].optionId;
+      if (current && checkoutShippingOptions.some(o => o.id === current)) checkoutSelectedOption = current;
+    } else if (!checkoutShippingOptions.length) {
+      checkoutSelectedOption = '';
+    }
+  } catch (_) {
+    checkoutShippingOptions = [];
+    checkoutSelectedOption = '';
+  }
+}
+
+function closeCheckout() {
+  document.getElementById('checkoutModal').classList.remove('open');
+  syncPageScrollLock();
+}
+
+function fieldErrorHtml(field) {
+  const msg = checkoutFieldErrors[field];
+  if (!msg) return '';
+  return `<p class="mt-1 text-xs text-red-600">${safeHtml(msg)}</p>`;
+}
+
+function fieldClass(field, base) {
+  if (!checkoutFieldErrors[field]) return base;
+  // Swap the neutral border colour for the error colour instead of appending a
+  // second colour class. The compiled sheet emits .border-slate-200 AFTER
+  // .border-red-400, so a class list of "border-slate-200 border-red-400"
+  // resolves to grey and the invalid field shows no red at all. Only one border
+  // colour may be present for the error state to actually be visible.
+  return /\bborder-slate-200\b/.test(base)
+    ? base.replace(/\bborder-slate-200\b/, 'border-red-400')
+    : `${base} border-red-400`;
+}
+
+// The DOM ids of every address field, in the order a buyer reads them top to
+// bottom. Used to focus and scroll to the first invalid field after a failed
+// submit, so the error is impossible to miss instead of silently sitting below
+// the fold.
+const CHECKOUT_FIELD_IDS = {
+  email: 'coEmail',
+  firstName: 'coFirst',
+  lastName: 'coLast',
+  address1: 'coAddress1',
+  city: 'coCity',
+  province: 'coProvince',
+  postalCode: 'coPostal',
+  countryCode: 'coCountry',
+};
+
+// Focus (and scroll to) the first field that currently has an error. Call this
+// only after renderCheckout() has (re)drawn the form, so the target element
+// exists. Returns the id of the focused field, or '' when nothing was invalid.
+function focusFirstInvalidField() {
+  const order = ['email', 'firstName', 'lastName', 'address1', 'city', 'province', 'postalCode', 'countryCode'];
+  for (const field of order) {
+    if (!checkoutFieldErrors[field]) continue;
+    const el = document.getElementById(CHECKOUT_FIELD_IDS[field]);
+    if (!el) continue;
+    try {
+      el.focus();
+      if (typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    } catch (_) { /* focus/scroll are best-effort; the inline error is still shown */ }
+    return CHECKOUT_FIELD_IDS[field];
+  }
+  return '';
+}
+
+// A searchable country select. Options come from the region's shippable list
+// (the authoritative "where we deliver" set), so a country the region cannot
+// ship to is simply not offered — the buyer can never pick a non-shippable
+// country and walk into payment. The configured default is preselected.
+function countrySelectHtml(selectedCode) {
+  const sel = String(selectedCode || '').toLowerCase();
+  if (!shippableCountries.length) {
+    // List not loaded yet (rare): fall back to a single disabled placeholder so
+    // the form never shows an empty selector.
+    return `<select id="coCountry" disabled class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-slate-50"><option>${t('co_country_ph')}</option></select>`;
+  }
+  const options = shippableCountries.map(c => {
+    const chosen = c.code === sel ? ' selected' : '';
+    return `<option value="${safeToken(c.code)}"${chosen}>${safeHtml(c.name)}</option>`;
+  }).join('');
+  return `<select id="coCountry" onchange="onCountryChange(this.value)" class="${fieldClass('countryCode', 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-slate-300')}">${options}</select>`;
+}
+
+// State/Province control depends on the country: the US gets a curated dropdown
+// of valid state codes; every other country gets a free-text input. Changing the
+// country swaps this control in place.
+function stateControlHtml() {
+  const country = String(checkoutDraft.countryCode || '').toLowerCase();
+  const prov = String(checkoutDraft.province || '');
+  if (country === 'us') {
+    const codes = Object.keys(US_STATES);
+    const options = [`<option value="">${t('co_state_required')}</option>`].concat(
+      codes.map(c => `<option value="${safeToken(c)}"${prov.toUpperCase() === c ? ' selected' : ''}>${safeHtml(c + ' — ' + US_STATES[c])}</option>`)
+    ).join('');
+    return `<select id="coProvince" onchange="setDraft('province', this.value); setFieldError('province', '')" class="${fieldClass('province', 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-slate-300')}">${options}</select>`;
+  }
+  return `<input id="coProvince" placeholder="${t('co_province_ph')}" value="${safeHtml(prov)}" oninput="setDraft('province', this.value); setFieldError('province', '')" class="${fieldClass('province', 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-slate-300')}">`;
+}
+
+function renderCheckout() {
+  const body = document.getElementById('checkoutBody');
+  if (!body) return;
+  const items = cart ? cart.items : [];
+  // Field values come from the local draft, NOT the cart's server state. The
+  // visitor's email/address are only written to the cart at placeOrder(), so a
+  // shipping-method render that reads `cart.email` would blank what they typed.
+  const d = checkoutDraft;
+  const email = d.email || '';
+  const itemSubtotal = cart && cart.itemSubtotal !== null ? cart.itemSubtotal : (cart ? cart.subtotal : 0);
+  const shippingAmount = cart && cart.shippingTotal !== null ? cart.shippingTotal : 0;
+  const taxAmount = cart && cart.taxTotal !== null ? cart.taxTotal : 0;
+  const total = cart && cart.total !== null ? cart.total : (cart ? cart.subtotal : 0);
+
+  const countryHtml = countrySelectHtml(d.countryCode);
+  const stateHtml = stateControlHtml();
+  // When the region offers no shipping option for the current address, the buyer
+  // must not be able to continue to payment. We show that explicitly instead of
+  // a silently empty list.
+  const optionsHtml = checkoutShippingOptions.length
+    ? checkoutShippingOptions.map(o => `
+      <label class="flex items-center justify-between gap-3 p-3 border rounded-lg cursor-pointer ${checkoutSelectedOption === o.id ? 'border-slate-900 ring-1 ring-slate-900' : 'border-slate-200 hover:border-slate-400'}">
+        <span class="flex items-center gap-3">
+          <input type="radio" name="shippingOption" value="${safeToken(o.id)}" ${checkoutSelectedOption === o.id ? 'checked' : ''} onchange="pickShippingOption('${safeToken(o.id)}')" class="accent-slate-900">
+          <span class="text-sm">${safeHtml(o.name)}</span>
+        </span>
+        <span class="text-sm font-semibold">${money(o.amount)}</span>
+      </label>`).join('')
+    : `<p class="text-sm text-slate-400">${t('co_select_shipping')}</p>`;
+
+  body.innerHTML = `
+    <div>
+      <label class="block text-sm font-medium mb-1" for="coEmail">${t('co_email')}</label>
+      <input type="email" id="coEmail" value="${safeHtml(email)}" placeholder="${t('co_email_ph')}" oninput="setDraft('email', this.value); setFieldError('email', '')" class="${fieldClass('email', 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-slate-300')}">
+      ${fieldErrorHtml('email')}
+    </div>
+
+    <div>
+      <h4 class="font-semibold mb-3">${t('co_shipping')}</h4>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <input id="coFirst" placeholder="${t('co_first')}" value="${safeHtml(d.firstName)}" oninput="setDraft('firstName', this.value); setFieldError('firstName', '')" class="${fieldClass('firstName', 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-slate-300')}">
+          ${fieldErrorHtml('firstName')}
+        </div>
+        <div>
+          <input id="coLast" placeholder="${t('co_last')}" value="${safeHtml(d.lastName)}" oninput="setDraft('lastName', this.value); setFieldError('lastName', '')" class="${fieldClass('lastName', 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-slate-300')}">
+          ${fieldErrorHtml('lastName')}
+        </div>
+      </div>
+      <div class="mt-3">
+        <input id="coAddress1" placeholder="${t('co_address1')}" value="${safeHtml(d.address1)}" oninput="setDraft('address1', this.value); setFieldError('address1', '')" class="${fieldClass('address1', 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-slate-300')}">
+        ${fieldErrorHtml('address1')}
+      </div>
+      <div class="mt-3">
+        <input id="coAddress2" placeholder="${t('co_address2')}" value="${safeHtml(d.address2)}" oninput="setDraft('address2', this.value)" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-slate-300">
+      </div>
+      <div class="grid grid-cols-2 gap-3 mt-3">
+        <div>
+          <input id="coCity" placeholder="${t('co_city')}" value="${safeHtml(d.city)}" oninput="setDraft('city', this.value); setFieldError('city', '')" class="${fieldClass('city', 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-slate-300')}">
+          ${fieldErrorHtml('city')}
+        </div>
+        <div>
+          ${stateHtml}
+          ${fieldErrorHtml('province')}
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 mt-3">
+        <div>
+          <input id="coPostal" placeholder="${t('co_postal')}" value="${safeHtml(d.postalCode)}" oninput="setDraft('postalCode', this.value); setFieldError('postalCode', '')" class="${fieldClass('postalCode', 'w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-slate-300')}">
+          ${fieldErrorHtml('postalCode')}
+        </div>
+        <div>
+          ${countryHtml}
+          ${fieldErrorHtml('countryCode')}
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h4 class="font-semibold mb-3">${t('co_shipping_option')}</h4>
+      <div class="space-y-2">${optionsHtml}</div>
+    </div>
+
+    <div class="border-t border-slate-100 pt-4">
+      <h4 class="font-semibold mb-3">${t('co_order_summary')}</h4>
+      <div class="space-y-1 text-sm">
+        <div class="flex justify-between"><span class="text-slate-500">${t('subtotal')}</span><span>${money(itemSubtotal)}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">${t('shipping')}</span><span>${money(shippingAmount)}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">${t('taxes')}</span><span>${money(taxAmount)}</span></div>
+        <div class="flex justify-between font-semibold text-base pt-2 border-t border-slate-100"><span>${t('total')}</span><span>${money(total)}</span></div>
+      </div>
+    </div>
+
+    ${Object.keys(checkoutFieldErrors).length ? `<p class="mt-3 text-sm text-red-600">${t('co_check_highlighted')}</p>` : ''}
+    <button onclick="placeOrder()" class="w-full py-3 bg-slate-900 text-white text-sm font-medium rounded hover:bg-slate-700">${t('co_place_order')}</button>
+  `;
+}
+
+async function pickShippingOption(optionId) {
+  if (!cart) return;
+  checkoutSelectedOption = optionId;
+  // Capture the current DOM values into the draft before the render that
+  // follows, so a field the visitor already typed survives even if its `input`
+  // event has not fired yet (e.g. an autofilled value).
+  captureCheckoutDraftFromDom();
+  try {
+    cart = await store.selectShippingMethod(cart.id, optionId);
+    cartState = 'ready';
+    renderCart();
+    renderCheckout();
+  } catch (_) {
+    showToast(t('co_error'));
+  }
+}
+
+// Mirror whatever is currently in the checkout inputs back into the draft.
+// Called defensively right before a render so no keystroke is lost to an
+// `innerHTML` rebuild, and again so the draft stays authoritative.
+function captureCheckoutDraftFromDom() {
+  const ids = {
+    coEmail: 'email', coFirst: 'firstName', coLast: 'lastName',
+    coAddress1: 'address1', coAddress2: 'address2', coCity: 'city',
+    coProvince: 'province', coPostal: 'postalCode', coCountry: 'countryCode',
+  };
+  for (const id in ids) {
+    const el = document.getElementById(id);
+    if (el) checkoutDraft[ids[id]] = el.value;
+  }
+}
+
+// Fired when the buyer changes the country. It re-points the draft, clears the
+// state/province only when it no longer belongs to the new country (a US state
+// code is meaningless for a non-US country and vice versa), clears any stale
+// error, re-renders so the state control switches shape, and reloads shipping
+// options so an unsupported destination can never reach payment.
+async function onCountryChange(code) {
+  const next = String(code || '').toLowerCase();
+  const prev = String(checkoutDraft.countryCode || '').toLowerCase();
+  // If the country actually changed, a previously chosen state/province belongs
+  // to the old country — drop it so we never send a mismatched value. If the
+  // country is unchanged, keep the visitor's entry intact.
+  if (next !== prev) {
+    checkoutDraft.province = '';
+    setFieldError('province', '');
+  }
+  checkoutDraft.countryCode = next;
+  setFieldError('countryCode', '');
+  // Preserve every other field from the DOM, then re-assert the country: the
+  // DOM's country control may still hold the previous value, so it must not
+  // overwrite the explicitly chosen one.
+  captureCheckoutDraftFromDom();
+  checkoutDraft.countryCode = next;
+  renderCheckout();
+  // Recompute eligibility for the new country; an empty option list is turned
+  // into a "cannot ship here" message at payment time.
+  await refreshCheckoutShippingOptions();
+  renderCheckout();
+}
+
+async function placeOrder() {
+  if (!cart) return;
+  // Read from the draft (authoritative) and fall back to the DOM only to catch
+  // any value that landed in the field without an `input` event.
+  captureCheckoutDraftFromDom();
+  const d = checkoutDraft;
+  const email = (d.email || '').trim();
+  const first = (d.firstName || '').trim();
+  const last = (d.lastName || '').trim();
+  const address1 = (d.address1 || '').trim();
+  const address2 = (d.address2 || '').trim();
+  const city = (d.city || '').trim();
+  const province = (d.province || '').trim();
+  const postal = (d.postalCode || '').trim();
+  const country = (d.countryCode || '').trim().toLowerCase();
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    setFieldError('email', t('co_email_required'));
+    renderCheckout();
+    focusFirstInvalidField();
+    return;
+  }
+  // Structured per-field validation: each message says what is wrong and how to
+  // fix it, and is shown inline next to the offending field.
+  const errs = validateAddress(d);
+  if (Object.keys(errs).length) {
+    checkoutFieldErrors = errs;
+    renderCheckout();
+    // Never fail silently: jump to the first invalid field so the buyer sees
+    // exactly what to fix, and surface a light summary by the button.
+    focusFirstInvalidField();
+    return;
+  }
+  // Shipping-zone guard: refuse to proceed when the chosen country is not in the
+  // region's shippable set, or when no shipping option exists for the address.
+  if (shippableCountries.length && !isShippableCountry(country)) {
+    const name = shippableCountries.length === 1 ? shippableCountries[0].name : country.toUpperCase();
+    showToast(t('co_country_unsupported').replace('{country}', country.toUpperCase()));
+    return;
+  }
+  if (!checkoutSelectedOption) {
+    if (!checkoutShippingOptions.length) {
+      showToast(t('co_shipping_unavailable'));
+      return;
+    }
+    showToast(t('co_shipping_required'));
+    return;
+  }
+
+  const address = {
+    firstName: first, lastName: last, address1, address2,
+    city, province, postalCode: postal, countryCode: country,
+  };
+  const btn = document.querySelector('#checkoutBody button');
+  const original = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = t('co_placing'); }
+  try {
+    // Write every field back to the real cart before starting payment.
+    cart = await store.setEmail(cart.id, email);
+    cart = await store.setShippingAddress(cart.id, address);
+    if (checkoutSelectedOption) {
+      cart = await store.selectShippingMethod(cart.id, checkoutSelectedOption);
+    }
+    cartState = 'ready';
+    renderCart();
+    renderCheckout();
+
+    // Start the payment: create a payment collection, then a PayPal payment
+    // session. The session returns PayPal's approval URL; we hand the buyer
+    // over to PayPal to authorize. The order itself is created by PayPal's
+    // webhook once the buyer approves — this page never fabricates an order.
+    const providerId = CONFIG.paypalProviderId || '';
+    let approvalUrl = '';
+    if (providerId) {
+      try {
+        const collectionId = await store.createPaymentCollection(cart.id);
+        if (collectionId) {
+          const session = await store.createPaymentSession(collectionId, providerId);
+          if (session && session.approvalUrl) approvalUrl = session.approvalUrl;
+        }
+      } catch (_) {
+        // No payment provider is enabled for this region (or the provider did
+        // not return an approval URL) — fall through to the honest boundary.
+        approvalUrl = '';
+      }
+    }
+
+    if (!approvalUrl) {
+      renderPaymentBoundary();
+      return;
+    }
+
+    // Remember enough to let the buyer look up their order after returning.
+    try {
+      localStorage.setItem('pawshop_order_lookup', JSON.stringify({
+        cartId: cart.id,
+        email: email,
+      }));
+    } catch (_) { /* storage unavailable — the lookup is still reachable manually */ }
+
+    // Hand off to PayPal. Same-tab redirect so the return URL comes back here.
+    window.location.href = approvalUrl;
+  } catch (e) {
+    if (e && e.kind === 'cart_completed') {
+      // The cart was already completed (an order exists for it). Recover the
+      // checkout by starting over on a fresh cart — no refresh required.
+      resetCart();
+      closeCheckout();
+      showToast(t('co_cart_expired'));
+      if (btn) { btn.disabled = false; btn.textContent = original; }
+      return;
+    }
+    showToast(e && e.kind === 'network' ? t('shop_unreachable') : t('co_error'));
+    if (btn) { btn.disabled = false; btn.textContent = original; }
+  }
+}
+
+// The payment boundary is shown in place of a checkout form once the visitor
+// reaches the point where an order would be created. It is honest: no order is
+// created, no payment is taken, and the cart is kept. This is not a fake
+// success page -- it explains exactly what did and did not happen.
+function renderPaymentBoundary() {
+  const body = document.getElementById('checkoutBody');
+  if (!body) return;
+  body.innerHTML = `
+    <div class="text-center py-6">
+      <div class="w-14 h-14 mx-auto bg-slate-100 rounded-full flex items-center justify-center mb-4">
+        <i class="fas fa-lock text-slate-500 text-xl"></i>
+      </div>
+      <h4 class="font-bold mb-2">${t('co_payment_boundary_title')}</h4>
+      <p class="text-sm text-slate-500 mb-5">${t('co_payment_boundary')}</p>
+      <div class="space-y-2 text-left text-sm text-slate-600 mb-6">
+        <div class="flex items-start gap-2"><i class="fas fa-check text-emerald-500 mt-0.5"></i><span>${t('co_boundary_saved_cart')}</span></div>
+        <div class="flex items-start gap-2"><i class="fas fa-check text-emerald-500 mt-0.5"></i><span>${t('co_boundary_no_charge')}</span></div>
+        <div class="flex items-start gap-2"><i class="fas fa-clock text-slate-400 mt-0.5"></i><span>${t('co_boundary_when')}</span></div>
+      </div>
+      <button onclick="closeCheckout()" class="w-full py-3 bg-slate-900 text-white text-sm font-medium rounded hover:bg-slate-700">${t('co_boundary_continue')}</button>
+    </div>`;
+}
+
+// ===== Order status / success / lookup =====
+let orderLookupTimer = null;
+// The most recently resolved order, kept so the success page's "View order"
+// button can re-open the guest lookup with the real order number + email
+// pre-filled (never a client-generated number).
+let lastResolvedOrder = null;
+// Which panel is currently showing in the order modal, so setLang() can re-render
+// the same view after a language switch instead of losing it. One of
+// 'lookup' | 'success' | 'detail' | 'not_found' | 'unavailable' | 'canceled' | ''.
+let orderBodyKind = '';
+
+// Map a raw Medusa status string to a short, customer-facing label. The raw
+// backend value is the source of truth; this layer only translates it into
+// customer language (the backend keeps Medusa/PayPal's original status). The
+// mapping is deliberately customer-first: an "authorized" payment is shown as
+// "confirmed" — never "not paid" — so a buyer is not misled into paying twice.
+// Unknown states must never leak the raw backend enum: they fall back to a
+// single safe "Status updating" label instead of echoing a raw Medusa string.
+function paymentStatusLabel(raw) {
+  const key = {
+    not_paid: 'pay_not_paid',
+    awaiting: 'pay_awaiting',
+    authorized: 'pay_authorized',
+    partially_authorized: 'pay_partially_authorized',
+    captured: 'pay_captured',
+    partially_captured: 'pay_partially_captured',
+    partially_refunded: 'pay_partially_refunded',
+    refunded: 'pay_refunded',
+    canceled: 'pay_canceled',
+    requires_action: 'pay_requires_action',
+  }[raw];
+  return key ? t(key) : t('status_updating');
+}
+function fulfillmentStatusLabel(raw) {
+  const key = {
+    not_fulfilled: 'ful_not_fulfilled',
+    partially_fulfilled: 'ful_partially_fulfilled',
+    fulfilled: 'ful_fulfilled',
+    partially_shipped: 'ful_partially_shipped',
+    shipped: 'ful_shipped',
+    partially_delivered: 'ful_partially_delivered',
+    delivered: 'ful_delivered',
+    canceled: 'ful_canceled',
+  }[raw];
+  return key ? t(key) : t('status_updating');
+}
+function orderStatusLabel(raw) {
+  const key = {
+    pending: 'ost_pending',
+    completed: 'ost_completed',
+    draft: 'ost_draft',
+    archived: 'ost_archived',
+    canceled: 'ost_canceled',
+    requires_action: 'ost_requires_action',
+  }[raw];
+  return key ? t(key) : t('status_updating');
+}
+
+// Defensive quantity read: the order-detail wire always carries a numeric
+// `quantity`, but this helper guarantees the storefront never renders
+// `undefined` if a value is somehow missing — it falls back to `1`.
+function quantityOf(item) {
+  const n = item && Number(item.quantity);
+  return Number.isFinite(n) ? n : 1;
+}
+
+function closeOrder() {
+  if (orderLookupTimer) { clearInterval(orderLookupTimer); orderLookupTimer = null; }
+  document.getElementById('orderModal').classList.remove('open');
+  syncPageScrollLock();
+}
+
+function openOrderLookup() {
+  document.getElementById('orderModal').classList.add('open');
+  syncPageScrollLock();
+  renderOrderLookupForm();
+}
+
+function renderOrderLookupForm(prefillEmail, prefillNumber) {
+  const body = document.getElementById('orderBody');
+  if (!body) return;
+  orderBodyKind = 'lookup';
+  body.innerHTML = `
+    <div>
+      <p class="text-sm text-slate-500 mb-4">${t('order_lookup_note')}</p>
+      <label class="block text-sm font-medium mb-1" for="lookupNumber">${t('order_number')}</label>
+      <input type="text" id="lookupNumber" value="${safeHtml(prefillNumber || '')}" placeholder="${t('lookup_number_ph')}" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm mb-3 focus:outline-none focus:ring-1 focus:ring-slate-300">
+      <label class="block text-sm font-medium mb-1" for="lookupEmail">${t('order_lookup_email')}</label>
+      <input type="email" id="lookupEmail" value="${safeHtml(prefillEmail || '')}" placeholder="${t('lookup_email_ph')}" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm mb-4 focus:outline-none focus:ring-1 focus:ring-slate-300">
+      <button onclick="submitOrderLookup()" class="w-full py-3 bg-slate-900 text-white text-sm font-medium rounded hover:bg-slate-700">${t('order_lookup_cta')}</button>
+    </div>`;
+}
+
+// Reduce any human-typed order number to the canonical value we send to the
+// lookup endpoint. Accepts the raw display_id ("6"), the "#6" display form, and
+// the public order number ("PS-20260929-0006"). Returns the canonical string
+// (the bare digits for a display_id, or the full public number) or '' when the
+// input cannot be reduced to something the backend can resolve.
+function normalizeLookupNumber(raw) {
+  const s = String(raw == null ? '' : raw).trim();
+  if (!s) return '';
+  const pub = s.match(/^PS-(\d{8})-(\d+)$/i);
+  if (pub) return 'PS-' + pub[1] + '-' + pub[2];
+  const bare = s.startsWith('#') ? s.slice(1) : s;
+  if (/^\d+$/.test(bare)) return bare;
+  return '';
+}
+
+async function submitOrderLookup() {
+  const number = normalizeLookupNumber(document.getElementById('lookupNumber').value);
+  const email = document.getElementById('lookupEmail').value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast(t('co_email_required')); return; }
+  if (!number) { showToast(t('order_not_found')); return; }
+  try {
+    const order = await store.lookupOrder(number, email);
+    if (order) renderOrderDetail(order);
+    else renderOrderNotFound();
+  } catch (e) {
+    // A network failure or a 5xx is "the lookup is temporarily broken", not
+    // "no such order" — show the distinct service-unavailable message.
+    if (e && (e.kind === 'network' || e.kind === 'service_unavailable')) {
+      renderOrderServiceUnavailable();
+    } else {
+      showToast(t('order_not_found'));
+    }
+  }
+}
+
+// A single readable block from whatever shipping-address fields are present.
+function shippingAddressBlock(addr) {
+  const a = addr || {};
+  const lines = [
+    [a.first_name, a.last_name].filter(Boolean).join(' '),
+    a.address_1,
+    a.address_2,
+    [a.city, a.province, a.postal_code].filter(Boolean).join(' '),
+    a.country_code ? a.country_code.toUpperCase() : '',
+  ].filter(Boolean);
+  return lines.length
+    ? lines.map(l => `<div>${safeHtml(l)}</div>`).join('')
+    : `<div class="text-slate-400">—</div>`;
+}
+
+// A. Post-payment success page: a light confirmation only. It shows the order
+//    is placed and the essentials, and points at "View order" for the full
+//    detail. It deliberately does NOT repeat the full item list or address —
+//    those live in the order detail (B), so the two layers never duplicate.
+function renderOrderSuccess(order) {
+  const body = document.getElementById('orderBody');
+  if (!body) return;
+  lastResolvedOrder = order;
+  orderBodyKind = 'success';
+  const number = order.public_order_number || order.order_number;
+  body.innerHTML = `
+    <div class="text-center">
+      <div class="w-12 h-12 mx-auto bg-emerald-100 rounded-full flex items-center justify-center mb-3">
+        <i class="fas fa-check text-emerald-600 text-lg"></i>
+      </div>
+      <div class="text-base font-semibold mb-1">${t('order_success')}</div>
+      <div class="text-sm text-slate-500 mb-1">${t('order_success_note')}</div>
+      <div class="text-sm text-slate-500 mb-4">${t('order_number')}: ${safeHtml(number)}</div>
+      <div class="border border-slate-100 rounded-lg divide-y divide-slate-100 mb-4 text-left">
+        <div class="flex items-center justify-between px-4 py-3">
+          <span class="text-sm text-slate-500">${t('order_total')}</span>
+          <span class="text-sm font-semibold">${money(order.total)}</span>
+        </div>
+        <div class="flex items-center justify-between px-4 py-3">
+          <span class="text-sm text-slate-500">${t('order_shipping_method')}</span>
+          <span class="text-sm font-medium">${safeHtml(order.shipping_method || '—')}</span>
+        </div>
+      </div>
+      <button onclick="openOrderLookupFromSuccess()" class="w-full py-3 bg-slate-900 text-white text-sm font-medium rounded hover:bg-slate-700">${t('order_view')}</button>
+      <button onclick="closeOrder()" class="w-full mt-2 py-3 border border-slate-200 text-sm font-medium rounded hover:bg-slate-50">${t('cart_continue')}</button>
+    </div>`;
+}
+
+// A field row in the order detail: a label on top, a value below, with the same
+// typography everywhere (label = xs slate-500, value = sm slate-800 medium).
+function orderField(label, value) {
+  return `<div>
+    <div class="text-xs text-slate-500 mb-1">${label}</div>
+    <div class="text-sm text-slate-800 font-medium break-words">${value}</div>
+  </div>`;
+}
+
+// One fulfillment's own state, derived ONLY from the timestamps Medusa really
+// stored on it — the same precedence core-flows' getLastFulfillmentStatus uses
+// (canceled > delivered > shipped > packed). Nothing is inferred from elapsed
+// time: "packed" is never rendered as "shipped", and there is no in-transit or
+// out-for-delivery state because Medusa holds no carrier events to back one.
+function fulfillmentStateLabel(fulfillment) {
+  if (!fulfillment || typeof fulfillment !== 'object') return '—';
+  if (fulfillment.canceled_at) return t('ful_canceled');
+  if (fulfillment.delivered_at) return t('ful_delivered');
+  if (fulfillment.shipped_at) return t('ful_shipped');
+  if (fulfillment.packed_at) return t('ful_fulfilled');
+  return t('ful_not_fulfilled');
+}
+
+// Dates are rendered as a stable, locale-independent YYYY-MM-DD. An unparseable
+// value yields '' so the row is omitted instead of printing "Invalid Date".
+function orderDate(value) {
+  if (!value) return '';
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
+}
+
+// Phase 1 logistics block. It renders ONLY what the backend actually returned:
+// one card per fulfillment, in the order the server sent them (oldest first),
+// with the state derived from that fulfillment's own timestamps and the real
+// tracking numbers it carries. An order can ship in several packages, so this
+// is always a list — never a single assumed tracking number. When a fulfillment
+// has no tracking number the card still shows its timeline and simply omits the
+// number; no carrier is guessed from the URL and no "in transit"/"out for
+// delivery" line is ever invented.
+function renderShipments(fulfillments, sectionTitle) {
+  const list = Array.isArray(fulfillments) ? fulfillments : [];
+  if (!list.length) return '';
+
+  const cards = list.map((fulfillment, index) => {
+    const labels = Array.isArray(fulfillment.labels) ? fulfillment.labels : [];
+
+    const timeline = [
+      fulfillment.packed_at ? orderField(t('order_shipment_packed'), safeHtml(orderDate(fulfillment.packed_at))) : '',
+      fulfillment.shipped_at ? orderField(t('order_shipment_shipped'), safeHtml(orderDate(fulfillment.shipped_at))) : '',
+      fulfillment.delivered_at ? orderField(t('order_shipment_delivered'), safeHtml(orderDate(fulfillment.delivered_at))) : '',
+    ].join('');
+
+    const tracking = labels.map(label => {
+      const number = label && label.tracking_number ? String(label.tracking_number) : '';
+      const href = label && label.tracking_url ? safeLink(label.tracking_url) : '';
+      if (!number && !href) return '';
+      return `<div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+        <div class="min-w-0">
+          <div class="text-xs text-slate-500 mb-1">${t('order_tracking_number')}</div>
+          <div class="text-sm text-slate-800 font-medium break-words">${number ? safeHtml(number) : '—'}</div>
+        </div>
+        ${href ? `<a href="${href}" target="_blank" rel="noopener noreferrer" class="text-sm font-medium text-slate-700 underline underline-offset-2 hover:text-slate-900">${t('order_track_shipment')}</a>` : ''}
+      </div>`;
+    }).join('');
+
+    return `<div class="border border-slate-100 rounded-lg p-4">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <span class="text-sm font-medium text-slate-800">${t('order_shipment')} #${index + 1}</span>
+        <span class="text-xs text-slate-500 whitespace-nowrap">${safeHtml(fulfillmentStateLabel(fulfillment))}</span>
+      </div>
+      <div class="space-y-3">${timeline}${tracking}</div>
+    </div>`;
+  }).join('');
+
+  return `<section class="mb-6">
+    ${sectionTitle(t('order_shipments'))}
+    <div class="space-y-3">${cards}</div>
+  </section>`;
+}
+
+// B. Order detail: the full view reached through View order / Guest Lookup. It
+//    is laid out in three layers — (1) items + order/fulfillment status + email,
+//    (2) the shipping address, (3) the final money summary — with clear section
+//    headings and consistent spacing so the reading order is obvious while
+//    scrolling. Nothing is guessed: every status renders only the backend's raw
+//    value (through its label map, falling back to the raw string or "—").
+function renderOrderDetail(order) {
+  const body = document.getElementById('orderBody');
+  if (!body) return;
+  lastResolvedOrder = order;
+  orderBodyKind = 'detail';
+
+  const items = (order.items || []).map(it => `
+    <div class="flex items-center justify-between py-3 border-b border-slate-100 last:border-b-0">
+      <div class="min-w-0">
+        <div class="text-sm text-slate-800">${safeHtml(it.title)}</div>
+        <div class="text-xs text-slate-500 mt-0.5">${t('quantity')} × ${quantityOf(it)}</div>
+      </div>
+      <span class="text-sm font-medium text-slate-800">${money(it.total)}</span>
+    </div>`).join('');
+
+  const number = order.public_order_number || order.order_number;
+  const addr = order.shipping_address || {};
+
+  const sectionTitle = (text) => `<h4 class="text-sm font-semibold text-slate-800 mb-3">${text}</h4>`;
+
+  body.innerHTML = `
+    <div>
+      <div class="text-sm text-slate-500 mb-5">${t('order_number')}: ${safeHtml(number)}</div>
+
+      <!-- Layer 1: items + status + email -->
+      <section class="mb-6">
+        ${sectionTitle(t('order_items'))}
+        <div class="divide-y divide-slate-100 mb-4">${items}</div>
+        <div class="space-y-3">
+          ${orderField(t('order_status'), safeHtml(orderStatusLabel(order.status)))}
+          ${orderField(t('order_fulfillment_status'), safeHtml(fulfillmentStatusLabel(order.fulfillment_status)))}
+          ${order.email ? orderField(t('order_email'), safeHtml(order.email)) : ''}
+        </div>
+      </section>
+
+      <!-- Layer 1b: real shipment data. Emits nothing at all when the order
+           has no fulfillment yet. -->
+      ${renderShipments(order.fulfillments, sectionTitle)}
+
+      <!-- Layer 2: shipping address -->
+      <section class="mb-6">
+        ${sectionTitle(t('order_shipping_address'))}
+        <div class="space-y-3">
+          ${orderField(t('co_first') + ' / ' + t('co_last'), safeHtml([addr.first_name, addr.last_name].filter(Boolean).join(' ') || '—'))}
+          ${orderField(t('co_address1'), safeHtml(addr.address_1 || '—'))}
+          ${addr.address_2 ? orderField(t('co_address2'), safeHtml(addr.address_2)) : ''}
+          ${orderField(t('co_city') + ' / ' + t('co_province'), safeHtml([addr.city, addr.province].filter(Boolean).join(', ') || '—'))}
+          ${orderField(t('co_postal'), safeHtml(addr.postal_code || '—'))}
+          ${orderField(t('co_country'), safeHtml(addr.country_code ? addr.country_code.toUpperCase() : '—'))}
+        </div>
+      </section>
+
+      <!-- Layer 3: final money summary -->
+      <section class="mb-2">
+        ${sectionTitle(t('order_total'))}
+        <div class="border border-slate-100 rounded-lg divide-y divide-slate-100 mb-4">
+          <div class="flex items-center justify-between px-4 py-3">
+            <span class="text-sm text-slate-500">${t('order_total')}</span>
+            <span class="text-sm font-semibold">${money(order.total)}</span>
+          </div>
+          ${order.shipping_amount != null ? `<div class="flex items-center justify-between px-4 py-3">
+            <span class="text-sm text-slate-500">${t('order_shipping_method')}</span>
+            <span class="text-sm font-medium">${safeHtml(order.shipping_method || '—')}</span>
+          </div>
+          <div class="flex items-center justify-between px-4 py-3">
+            <span class="text-sm text-slate-500">${t('shipping')}</span>
+            <span class="text-sm font-medium">${money(order.shipping_amount)}</span>
+          </div>` : ''}
+          <div class="flex items-center justify-between px-4 py-3">
+            <span class="text-sm text-slate-500">${t('order_payment_status')}</span>
+            <span class="text-sm font-medium">${safeHtml(paymentStatusLabel(order.payment_status))}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Layer 4: customer support. Only the public order number is carried
+           into the mailto: subject/body — never the internal id, and never any
+           customer PII. The buyer's own mail client supplies their identity. -->
+      ${supportEmail ? `
+      <section class="mb-2 border border-slate-100 rounded-lg p-4">
+        <h4 class="text-sm font-semibold text-slate-800 mb-1">${t('order_need_help')}</h4>
+        <p class="text-xs text-slate-500 mb-3">${safeHtml(number)}</p>
+        <a href="${safeHtml(contactMailtoHref(number))}" class="inline-flex items-center gap-2 text-sm text-slate-900 underline hover:text-slate-500">
+          <i class="fas fa-envelope text-xs"></i>${t('order_contact_us')}
+        </a>
+      </section>` : ''}
+
+      <button onclick="closeOrder()" class="w-full py-3 bg-slate-900 text-white text-sm font-medium rounded hover:bg-slate-700">${t('order_back')}</button>
+    </div>`;
+}
+
+// Shared entry: render the not-found / retry state (used when a lookup misses).
+function renderOrderNotFound() {
+  const body = document.getElementById('orderBody');
+  if (!body) return;
+  orderBodyKind = 'not_found';
+  body.innerHTML = `
+    <div class="text-center py-6">
+      <div class="w-14 h-14 mx-auto bg-slate-100 rounded-full flex items-center justify-center mb-4">
+        <i class="fas fa-search text-slate-400 text-xl"></i>
+      </div>
+      <p class="text-sm text-slate-500 mb-6">${t('order_not_found')}</p>
+      <button onclick="renderOrderLookupForm()" class="px-4 py-2 text-sm border border-slate-200 rounded-lg hover:bg-slate-50">${t('order_retry')}</button>
+    </div>`;
+}
+
+// The "temporarily broken" state — a network failure or a backend 5xx — shown
+// instead of "order not found". This is deliberately a different message and
+// icon from the miss state: the buyer's order is not missing, the lookup just
+// cannot run right now. No backend error detail is ever surfaced.
+function renderOrderServiceUnavailable() {
+  const body = document.getElementById('orderBody');
+  if (!body) return;
+  orderBodyKind = 'unavailable';
+  body.innerHTML = `
+    <div class="text-center py-6">
+      <div class="w-14 h-14 mx-auto bg-amber-100 rounded-full flex items-center justify-center mb-4">
+        <i class="fas fa-exclamation text-amber-600 text-xl"></i>
+      </div>
+      <p class="text-sm text-slate-500 mb-6">${t('order_service_unavailable')}</p>
+      <button onclick="renderOrderLookupForm()" class="px-4 py-2 text-sm border border-slate-200 rounded-lg hover:bg-slate-50">${t('order_retry')}</button>
+    </div>`;
+}
+
+// PayPal cancel (or a return that never carried a PayerID): the buyer did not
+// complete payment, so no order was created. This is NOT the success state — it
+// is explicit that payment is incomplete and offers to retry or go back to the
+// (still intact) cart. The cart id is deliberately left in place so "Try again"
+// can reuse the same basket.
+function renderPayPalCanceled() {
+  const body = document.getElementById('orderBody');
+  if (!body) return;
+  orderBodyKind = 'canceled';
+  body.innerHTML = `
+    <div class="text-center py-6">
+      <div class="w-14 h-14 mx-auto bg-amber-100 rounded-full flex items-center justify-center mb-4">
+        <i class="fas fa-exclamation text-amber-600 text-xl"></i>
+      </div>
+      <h4 class="font-bold mb-2">${t('order_canceled_title')}</h4>
+      <p class="text-sm text-slate-500 mb-6">${t('order_canceled_note')}</p>
+      <button onclick="closeOrder(); checkout();" class="w-full py-3 bg-slate-900 text-white text-sm font-medium rounded hover:bg-slate-700">${t('order_canceled_retry')}</button>
+      <button onclick="closeOrder(); openCart();" class="w-full mt-2 py-3 border border-slate-200 text-sm font-medium rounded hover:bg-slate-50">${t('order_canceled_cart')}</button>
+    </div>`;
+}
+
+// "View order" on the success page resolves the order we already hold straight
+// into the detail view — no guest-lookup form flashes in between. We already
+// have the real order (number + email come from the Medusa order that was just
+// resolved), so we re-fetch it to refresh the detail and render directly.
+async function openOrderLookupFromSuccess() {
+  if (!lastResolvedOrder) return;
+  const number = lastResolvedOrder.public_order_number || lastResolvedOrder.order_number;
+  const email = lastResolvedOrder.email;
+  if (!number || !email) { renderOrderLookupForm(); return; }
+  try {
+    const order = await store.lookupOrder(String(number), email);
+    if (order) renderOrderDetail(order);
+    else renderOrderNotFound();
+  } catch (e) {
+    if (e && (e.kind === 'network' || e.kind === 'service_unavailable')) {
+      renderOrderServiceUnavailable();
+    } else {
+      showToast(t('order_not_found'));
+    }
+  }
+}
+
+// After PayPal approval the buyer lands back on the storefront with the order
+// still being finalized by PayPal's webhook. We poll the lookup (by cart id,
+// which we saved before redirecting) until the order exists, then show it.
+async function handlePayPalReturn() {
+  let lookup;
+  try { lookup = JSON.parse(localStorage.getItem('pawshop_order_lookup') || 'null'); } catch (_) { lookup = null; }
+  if (!lookup || !lookup.email) return;
+
+  // PayPal returns to the SAME storefront URL for both approve and cancel. The
+  // only reliable signal is the PayerID parameter: an approved checkout carries
+  // it, a canceled one does not. A cancel must never be mistaken for an
+  // in-flight order — it shows "payment not completed" and offers retry/cart.
+  const search = window.location.search || '';
+  const hasToken = /[?&](token|paymentId)=/.test(search);
+  if (!hasToken) return;
+
+  const hasPayerID = /[?&]PayerID=/.test(search);
+  if (!hasPayerID) {
+    document.getElementById('orderModal').classList.add('open');
+    syncPageScrollLock();
+    renderPayPalCanceled();
+    // The saved cart id stays (so the buyer can retry the same basket), but the
+    // return marker is stale — drop it so a later visit is not misread.
+    try { localStorage.removeItem('pawshop_order_lookup'); } catch (_) {}
+    return;
+  }
+
+  document.getElementById('orderModal').classList.add('open');
+  syncPageScrollLock();
+  const body = document.getElementById('orderBody');
+  body.innerHTML = `
+    <div class="text-center py-6">
+      <div class="w-14 h-14 mx-auto bg-slate-100 rounded-full flex items-center justify-center mb-4">
+        <i class="fas fa-spinner fa-spin text-slate-500 text-xl"></i>
+      </div>
+      <h4 class="font-bold mb-2">${t('order_confirming')}</h4>
+      <p class="text-sm text-slate-500">${t('order_confirming_note')}</p>
+    </div>`;
+
+  let attempts = 0;
+  orderLookupTimer = setInterval(async () => {
+    attempts += 1;
+    try {
+      const order = await store.lookupOrder(null, lookup.email, lookup.cartId);
+      if (order) {
+        clearInterval(orderLookupTimer);
+        orderLookupTimer = null;
+        // The order exists, so the cart it was placed from is now completed
+        // and unusable. Clear both the lookup marker and the stored cart id so
+        // the buyer's next visit starts a fresh cart instead of hitting
+        // "Cart ... is already completed" on every add/update.
+        try { localStorage.removeItem('pawshop_order_lookup'); } catch (_) {}
+        try { localStorage.removeItem(LS_CART_ID); } catch (_) {}
+        cart = null;
+        cartState = 'idle';
+        renderCart();
+        renderOrderSuccess(order);
+      } else if (attempts >= 20) {
+        clearInterval(orderLookupTimer);
+        orderLookupTimer = null;
+        body.innerHTML = `
+          <div class="text-center py-6">
+            <div class="w-14 h-14 mx-auto bg-slate-100 rounded-full flex items-center justify-center mb-4">
+              <i class="fas fa-clock text-slate-400 text-xl"></i>
+            </div>
+            <p class="text-sm text-slate-500 mb-6">${t('order_pending')}</p>
+            <button onclick="openOrderLookup()" class="px-4 py-2 text-sm border border-slate-200 rounded-lg hover:bg-slate-50">${t('order_retry')}</button>
+          </div>`;
+      }
+    } catch (_) { /* transient — keep polling */ }
+  }, 2000);
+}
+
+// ===== Launch status =====
+function openWaitlist() {
   document.getElementById('waitlistModal').classList.add('open');
+  syncPageScrollLock();
 }
-
-function submitWaitlist() {
+function closeWaitlist() {
   document.getElementById('waitlistModal').classList.remove('open');
-  showToast(lang === 'zh' ? '联系通道正在准备，未提交任何信息' : 'Contact channel coming soon — no information was submitted');
+  syncPageScrollLock();
+}
+function submitWaitlist() {
+  closeWaitlist();
+  showToast(t('waitlist_closed'));
 }
 
 // ===== Utility =====
@@ -529,51 +2499,883 @@ function showToast(message) {
   const toast = document.getElementById('toast');
   document.getElementById('toastText').textContent = message;
   toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 2000);
+  setTimeout(() => toast.classList.remove('show'), 2500);
 }
-
 function toggleMobileMenu() { document.getElementById('mobileMenu').classList.toggle('hidden'); }
 
-document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') { closeCart(); document.getElementById('waitlistModal').classList.remove('open'); }
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') closeFrontOverlay();
   if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
     e.preventDefault();
-    document.getElementById('searchInput')?.focus();
+    const desktop = document.getElementById('searchInput');
+    const mobile = document.getElementById('searchInputMobile');
+    const visible = desktop && desktop.offsetParent !== null ? desktop : mobile;
+    if (visible) visible.focus();
   }
 });
 
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-  anchor.addEventListener('click', function(e) {
+  anchor.addEventListener('click', function (e) {
     const href = this.getAttribute('href');
     const target = href === '#' ? null : document.querySelector(href);
     if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
   });
 });
 
-// ===== 共享商品目录:全设备一致的真相源(catalog.json) =====
-fetch('catalog.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).then(j => {
-  if (!Array.isArray(j)) throw new Error('Catalog unavailable');
-  {
-    products = PawSafe.catalog(j);
-    catalogReady = true;
-    currentCategory = 'all';
-    displayedProducts = 8;
-    loadCart();
-    renderCategoryBar();
-    renderProducts();
-    updateCart();
+// ===== Bootstrap: region -> products -> cart =====
+async function bootstrap() {
+  catalogState = 'loading';
+  renderProducts();
+  try { await ensureRegion(); } catch (_) { regionId = ''; }
+  try {
+    const result = await store.products(regionId, 50, currentLocale());
+    products = result.products;
+    catalogState = 'ready';
+  } catch (_) {
+    products = [];
+    catalogState = 'unavailable';
   }
-}).catch(() => {
-  document.getElementById('productGrid').innerHTML = `<p class="col-span-full text-center py-12 text-slate-500">${lang === 'zh' ? '商品目录暂时无法加载，请稍后刷新。' : 'The catalog is temporarily unavailable. Please refresh later.'}</p>`;
-});
+  renderCategoryBar();
+  renderProducts();
+  renderCart();
+  try { await restoreCart(); } catch (_) { cart = null; cartState = 'error'; }
+  renderCart();
+}
 
-// ===== Init =====
+function retryBootstrap() { bootstrap(); }
+
+// ===== My account (Account Experience Phase 1) =====
+// A signed-in customer can see their own profile and orders. The session is a
+// Bearer JWT returned by /auth/customer/emailpass; it is the ONLY credential and
+// is kept in localStorage so a refresh keeps the shopper signed in. The server
+// enforces ownership on every order read (customer_id === actor_id), so the
+// account view can only ever list this customer's own orders.
+const LS_CUSTOMER_TOKEN = 'pawshop_customer_token';
+let customerToken = null;
+let customerAccount = null;        // normalized customer profile (or null)
+let accountBodyKind = 'signed_out'; // signed_out | hub | orders | profile | security | order_detail
+let accountActiveOrder = null;     // the order currently shown in account detail
+let accountRefreshTimer = null;
+let accountScrollPosition = null;
+
+// Account Phase 2 OTP state. `otpRegToken` is the actorless registration token
+// that scopes the request/confirm steps; it is transient (never persisted) and
+// cleared whenever the sign-in form re-renders or the user switches tabs.
+let accountAuthTab = 'otp';        // 'otp' (primary) | 'password' (secondary)
+let otpRegToken = null;            // actorless token from otpRegister()
+let otpResendTimer = null;         // 60s resend cooldown handle
+
+function readCustomerToken() {
+  try { return localStorage.getItem(LS_CUSTOMER_TOKEN) || null; } catch (_) { return null; }
+}
+function writeCustomerToken(token) {
+  try {
+    if (token) localStorage.setItem(LS_CUSTOMER_TOKEN, token);
+    else localStorage.removeItem(LS_CUSTOMER_TOKEN);
+  } catch (_) { /* storage unavailable — keep token in memory only */ }
+}
+
+function setCustomerSession(token) {
+  customerToken = token || null;
+  writeCustomerToken(token);
+  updateAccountDot();
+  scheduleTokenRefresh();
+}
+
+function updateAccountDot() {
+  const dot = document.getElementById('accountDot');
+  if (dot) dot.classList.toggle('hidden', !customerToken);
+}
+
+function openAccount() {
+  if (accountScrollPosition === null) {
+    accountScrollPosition = {
+      y: window.scrollY || 0,
+      position: document.body.style.position,
+      top: document.body.style.top,
+      width: document.body.style.width,
+      overflow: document.body.style.overflow,
+    };
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${accountScrollPosition.y}px`;
+    document.body.style.width = '100%';
+    document.body.style.overflow = 'hidden';
+  }
+  const panel = document.getElementById('accountPanel');
+  if (panel) panel.style.width = '';
+  try { localStorage.removeItem('pawshop_account_width'); } catch (_) { /* old dragged width is no longer used */ }
+  document.getElementById('accountModal').classList.add('open');
+  renderAccount();
+}
+function closeAccount() {
+  if (accountRefreshTimer) { clearTimeout(accountRefreshTimer); accountRefreshTimer = null; }
+  if (otpResendTimer) { clearInterval(otpResendTimer); otpResendTimer = null; }
+  clearSecurityOtp();
+  accountBodyKind = 'closed';
+  document.getElementById('accountModal').classList.remove('open');
+  if (accountScrollPosition !== null) {
+    const previous = accountScrollPosition;
+    accountScrollPosition = null;
+    document.body.style.position = previous.position;
+    document.body.style.top = previous.top;
+    document.body.style.width = previous.width;
+    document.body.style.overflow = previous.overflow;
+    const root = document.documentElement;
+    const scrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, previous.y);
+    root.style.scrollBehavior = scrollBehavior;
+  }
+  syncPageScrollLock();
+  if (customerToken) scheduleTokenRefresh();
+}
+
+// Render the account modal into its current state: signed-out login form, the
+// signed-in profile + order list, or a single order's detail.
+function renderAccount() {
+  if (customerToken) renderAccountSignedIn();
+  else renderAccountSignIn();
+}
+
+function renderAccountSignIn() {
+  const body = document.getElementById('accountBody');
+  if (!body) return;
+  accountBodyKind = 'signed_out';
+  // Re-rendering the sign-in form drops any in-flight OTP registration token and
+  // cancels the resend countdown; the buyer starts a fresh attempt.
+  otpRegToken = null;
+  if (otpResendTimer) { clearInterval(otpResendTimer); otpResendTimer = null; }
+  // The signed-out title is "Sign in / Register" (OTP is the primary path); the
+  // "My account" title only appears once signed in.
+  setAccountModalTitle(t('account_title_auth'));
+  body.innerHTML = `
+    <div>
+      <p class="text-sm text-slate-500 mb-4">${t('account_signin_note')}</p>
+      <div id="accountAuthForm"></div>
+    </div>`;
+  renderAccountAuthForm();
+}
+
+// Set the modal header title (signed-out vs signed-in wording).
+function setAccountModalTitle(text) {
+  const el = document.getElementById('accountModalTitle');
+  if (el) el.textContent = text;
+}
+
+// Render the active auth form. OTP is the visual primary path; password sign-in
+// is a lightweight secondary path reached via a subtle text link (no competing
+// giant CTAs). Only one form is shown at a time.
+function renderAccountAuthForm() {
+  const form = document.getElementById('accountAuthForm');
+  if (!form) return;
+  if (accountAuthTab === 'otp') {
+    form.innerHTML = `
+      <div>
+        <p class="text-sm text-slate-500 mb-3">${t('account_code_note')}</p>
+        <label class="block text-sm font-medium mb-1" for="accountEmail">${t('account_email')}</label>
+        <input type="email" id="accountEmail" autocomplete="email" placeholder="${t('lookup_email_ph')}" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm mb-3 focus:outline-none focus:ring-1 focus:ring-slate-300">
+        <div id="otpCodeArea" class="hidden">
+          <p class="text-sm text-slate-500 mb-3">${t('account_code_enter')}</p>
+          <div class="flex justify-center gap-2 mb-3" id="otpCodeInputs"></div>
+          <p id="accountOtpError" class="text-xs text-red-600 mb-3 hidden"></p>
+          <button onclick="submitAccountOtp()" id="accountOtpBtn" class="w-full py-3 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-700 mb-2">${t('account_code_verify')}</button>
+          <button onclick="resendOtp()" id="accountResendBtn" class="w-full py-2 text-sm text-slate-600 hover:text-slate-900 disabled:opacity-50 disabled:cursor-not-allowed">${t('account_code_resend')}</button>
+        </div>
+        <button onclick="sendOtp()" id="accountSendBtn" class="w-full py-3 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-700">${t('account_code_send')}</button>
+        <p id="accountSendError" class="text-xs text-red-600 mt-2 hidden"></p>
+      </div>
+      <div class="mt-5 pt-4 border-t border-slate-100 space-y-2">
+        <button onclick="switchAccountTab('password')" class="block text-sm text-slate-500 hover:text-slate-900 underline underline-offset-2">${t('account_has_password')} ${t('account_use_password')}</button>
+      </div>`;
+    buildOtpInputs();
+  } else {
+    form.innerHTML = `
+      <div>
+        <label class="block text-sm font-medium mb-1" for="accountEmail">${t('account_email')}</label>
+        <input type="email" id="accountEmail" autocomplete="email" placeholder="${t('lookup_email_ph')}" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm mb-3 focus:outline-none focus:ring-1 focus:ring-slate-300">
+        <label class="block text-sm font-medium mb-1" for="accountPassword">${t('account_password')}</label>
+        <input type="password" id="accountPassword" autocomplete="current-password" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm mb-3 focus:outline-none focus:ring-1 focus:ring-slate-300">
+        <button onclick="submitAccountSignIn()" id="accountSignInBtn" class="w-full py-3 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-700">${t('account_signin')}</button>
+        <p id="accountSignInError" class="text-xs text-red-600 mt-2 hidden"></p>
+      </div>
+      <div class="mt-5 pt-4 border-t border-slate-100">
+        <button onclick="switchAccountTab('otp')" class="block text-sm text-slate-500 hover:text-slate-900 underline underline-offset-2">${t('account_use_code')}</button>
+        <button onclick="switchAccountTab('otp')" class="block mt-2 text-sm text-slate-500 hover:text-slate-900 underline underline-offset-2">${t('account_forgot_password')} ${t('account_use_code_login')}</button>
+      </div>`;
+  }
+}
+
+function switchAccountTab(tab) {
+  if (accountAuthTab === tab) return;
+  accountAuthTab = tab;
+  // Dropping the OTP tab discards any in-flight registration token + countdown.
+  if (tab === 'password') {
+    otpRegToken = null;
+    if (otpResendTimer) { clearInterval(otpResendTimer); otpResendTimer = null; }
+  }
+  renderAccountSignIn();
+}
+
+async function submitAccountSignIn() {
+  const email = (document.getElementById('accountEmail').value || '').trim().toLowerCase();
+  const password = document.getElementById('accountPassword').value;
+  const errEl = document.getElementById('accountSignInError');
+  const btn = document.getElementById('accountSignInBtn');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast(t('co_email_required')); return; }
+  if (!password) { showToast(t('account_password_required')); return; }
+
+  btn.disabled = true;
+  btn.textContent = t('account_signing_in');
+  if (errEl) errEl.classList.add('hidden');
+
+  try {
+    const result = await store.login(email, password);
+    // Medusa signals a still-unverified email with `verification_required` and
+    // no usable token. It is not a wrong-password: it is "verify first".
+    if (result && result.token) {
+      setCustomerSession(result.token);
+      renderAccountSignedIn();
+    } else {
+      if (errEl) { errEl.textContent = t('account_verify_note'); errEl.classList.remove('hidden'); }
+      else showToast(t('account_verify_note'));
+    }
+  } catch (error) {
+    // A 401 (wrong credentials) and a network failure are both "cannot sign in"
+    // for the buyer — but we never surface the backend's raw message.
+    if (errEl) { errEl.textContent = t('account_signin_failed'); errEl.classList.remove('hidden'); }
+    else showToast(t('account_signin_failed'));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t('account_signin');
+  }
+}
+
+// ---- OTP (one-time code) sign-in / fast sign-up ----
+//
+// Uniform flow (new + existing emails):
+//   sendOtp()     → otpRegister(email) → actorless token → requestOtp(token, email)
+//   submitAccountOtp() → otpLogin(email, code) → JWT
+//       · existing bound identity → actor-bound token (full login)
+//       · brand-new email → actorless token → registerCustomer → refresh → login
+
+function accountEmailValue() {
+  const el = document.getElementById('accountEmail');
+  return el ? (el.value || '').trim().toLowerCase() : '';
+}
+
+async function sendOtp() {
+  const email = accountEmailValue();
+  const errEl = document.getElementById('accountSendError');
+  const btn = document.getElementById('accountSendBtn');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast(t('co_email_required')); return; }
+  btn.disabled = true;
+  btn.textContent = t('account_code_sending');
+  if (errEl) errEl.classList.add('hidden');
+  try {
+    const token = await store.otpRegister(email);
+    if (!token) {
+      if (errEl) { errEl.textContent = t('account_otp_unavailable'); errEl.classList.remove('hidden'); }
+      else showToast(t('account_otp_unavailable'));
+      return;
+    }
+    otpRegToken = token;
+    await store.requestOtp(token, email);
+    // Reveal the code entry area and start the 60s resend countdown.
+    const area = document.getElementById('otpCodeArea');
+    if (area) area.classList.remove('hidden');
+    if (btn) btn.classList.add('hidden');
+    buildOtpInputs();
+    startResendCountdown();
+    if (errEl) { errEl.textContent = t('account_code_sent'); errEl.classList.remove('hidden'); }
+    showToast(t('account_code_sent'));
+  } catch (error) {
+    if (error && (error.status === 429 || error.kind === 'rejected')) {
+      if (errEl) { errEl.textContent = t('account_code_rate_limited'); errEl.classList.remove('hidden'); }
+      else showToast(t('account_code_rate_limited'));
+    } else {
+      if (errEl) { errEl.textContent = t('account_otp_unavailable'); errEl.classList.remove('hidden'); }
+      else showToast(t('account_otp_unavailable'));
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t('account_code_send');
+  }
+}
+
+// Build six single-digit inputs with auto-advance / backspace / digit-only.
+// Built as an innerHTML string (the page's established pattern) so the six
+// inputs are addressable by id for focus management and value reads.
+function buildOtpInputs() {
+  const wrap = document.getElementById('otpCodeInputs');
+  if (!wrap) return;
+  wrap.innerHTML = [0, 1, 2, 3, 4, 5].map(i => `
+    <input type="tel" id="otpDigit${i}" maxlength="1" inputmode="numeric" autocomplete="one-time-code"
+      data-otp-index="${i}" aria-label="${t('account_code_placeholder')}"
+      oninput="handleOtpInput(${i})" onkeydown="handleOtpKeydown(${i}, event)"
+      class="w-10 h-12 text-center text-lg font-semibold border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-300">`
+  ).join('');
+  const first = document.getElementById('otpDigit0');
+  if (first && typeof first.focus === 'function') first.focus();
+}
+
+// Digit-only + auto-advance on input.
+function handleOtpInput(index) {
+  const el = document.getElementById('otpDigit' + index);
+  if (!el) return;
+  el.value = (el.value || '').replace(/[^0-9]/g, '').slice(0, 1);
+  if (el.value && index < 5) {
+    const next = document.getElementById('otpDigit' + (index + 1));
+    if (next && typeof next.focus === 'function') next.focus();
+  }
+}
+
+// Backspace on an empty field moves focus to the previous input.
+function handleOtpKeydown(index, event) {
+  if (event && event.key === 'Backspace') {
+    const el = document.getElementById('otpDigit' + index);
+    if (el && !el.value && index > 0) {
+      const prev = document.getElementById('otpDigit' + (index - 1));
+      if (prev && typeof prev.focus === 'function') prev.focus();
+    }
+  }
+}
+
+function readOtpCode() {
+  let out = '';
+  for (let i = 0; i < 6; i++) {
+    const el = document.getElementById('otpDigit' + i);
+    out += (el && el.value) || '';
+  }
+  return out;
+}
+
+async function resendOtp() {
+  const email = accountEmailValue();
+  if (!otpRegToken) return;
+  const btn = document.getElementById('accountResendBtn');
+  const errEl = document.getElementById('accountOtpError');
+  if (btn) btn.disabled = true;
+  if (errEl) errEl.classList.add('hidden');
+  try {
+    await store.requestOtp(otpRegToken, email);
+    startResendCountdown();
+    showToast(t('account_code_sent'));
+  } catch (error) {
+    if (error && (error.status === 429 || error.kind === 'rejected')) {
+      if (errEl) { errEl.textContent = t('account_code_rate_limited'); errEl.classList.remove('hidden'); }
+      else showToast(t('account_code_rate_limited'));
+    } else {
+      if (errEl) { errEl.textContent = t('account_otp_unavailable'); errEl.classList.remove('hidden'); }
+      else showToast(t('account_otp_unavailable'));
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// 60-second resend cooldown. The resend button is disabled and shows a live
+// countdown until the window elapses.
+function startResendCountdown() {
+  if (otpResendTimer) clearInterval(otpResendTimer);
+  const btn = document.getElementById('accountResendBtn');
+  let remaining = 60;
+  const render = () => {
+    if (!btn) return;
+    if (remaining <= 0) {
+      clearInterval(otpResendTimer); otpResendTimer = null;
+      btn.disabled = false;
+      btn.textContent = t('account_code_resend');
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = t('account_code_resend_in') + remaining + t('account_code_seconds');
+    remaining--;
+  };
+  render();
+  otpResendTimer = setInterval(render, 1000);
+}
+
+async function submitAccountOtp() {
+  const email = accountEmailValue();
+  const code = readOtpCode();
+  const errEl = document.getElementById('accountOtpError');
+  const btn = document.getElementById('accountOtpBtn');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast(t('co_email_required')); return; }
+  if (!/^[0-9]{6}$/.test(code)) {
+    if (errEl) { errEl.textContent = t('account_code_required'); errEl.classList.remove('hidden'); }
+    else showToast(t('account_code_required'));
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = t('account_code_verifying');
+  if (errEl) errEl.classList.add('hidden');
+  try {
+    const result = await store.otpLogin(email, code);
+    if (!result || !result.token) {
+      if (errEl) { errEl.textContent = t('account_code_invalid'); errEl.classList.remove('hidden'); }
+      else showToast(t('account_code_invalid'));
+      return;
+    }
+    // A brand-new email returns an actorless token (no customer bound yet): run
+    // registerCustomer + refresh to obtain the actor-bound login token. An
+    // existing identity already yields an actor-bound token.
+    if (result.verification_required) {
+      // Should not happen for otp-email (the code IS the verification), but guard.
+      if (errEl) { errEl.textContent = t('account_code_invalid'); errEl.classList.remove('hidden'); }
+      return;
+    }
+    let token = result.token;
+    // If the token is actorless (new user), claim the customer then refresh.
+    // We detect "actorless" by attempting the customer claim; on an existing
+    // bound identity the token already carries the actor and registerCustomer is
+    // not needed, so we instead validate via getCurrentCustomer.
+    const probe = await store.getCurrentCustomer(token).catch(() => null);
+    if (!probe) {
+      const customer = await store.registerCustomer(token, email);
+      if (!customer) {
+        if (errEl) { errEl.textContent = t('account_register_failed'); errEl.classList.remove('hidden'); }
+        else showToast(t('account_register_failed'));
+        return;
+      }
+      const fresh = await store.refreshToken(token);
+      if (fresh) token = fresh;
+      else {
+        if (errEl) { errEl.textContent = t('account_register_failed'); errEl.classList.remove('hidden'); }
+        else showToast(t('account_register_failed'));
+        return;
+      }
+      showToast(t('account_register_success'));
+    }
+    setCustomerSession(token);
+    otpRegToken = null;
+    if (otpResendTimer) { clearInterval(otpResendTimer); otpResendTimer = null; }
+    renderAccountSignedIn();
+  } catch (error) {
+    if (error && error.kind === 'unauthorized') {
+      if (errEl) { errEl.textContent = t('account_code_invalid'); errEl.classList.remove('hidden'); }
+      else showToast(t('account_code_invalid'));
+    } else {
+      if (errEl) { errEl.textContent = t('account_otp_unavailable'); errEl.classList.remove('hidden'); }
+      else showToast(t('account_otp_unavailable'));
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t('account_code_verify');
+  }
+}
+
+async function renderAccountSignedIn() {
+  const body = document.getElementById('accountBody');
+  if (!body) return;
+  accountBodyKind = 'signed_in';
+  // Only now that the customer is signed in does the modal adopt the "My
+  // account" title.
+  setAccountModalTitle(t('account_title'));
+  body.innerHTML = `<div class="text-center py-2 text-sm text-slate-500">${t('account_loading')}</div>`;
+
+  // Refresh the profile (and, implicitly, validate the token). On 401 the
+  // token is dead: drop it and fall back to the sign-in form.
+  let account;
+  try {
+    account = await store.getCurrentCustomer(customerToken);
+  } catch (error) {
+    account = null;
+  }
+  if (!account) {
+    // The token no longer authenticates. Try a one-shot refresh; if that also
+    // fails, clear the session so the buyer is not stuck on a dead token.
+    const refreshed = await tryRefreshToken();
+    if (refreshed) {
+      account = await store.getCurrentCustomer(customerToken).catch(() => null);
+    }
+    if (!account) {
+      clearCustomerSession();
+      renderAccountSignIn();
+      showToast(t('account_token_expired'));
+      return;
+    }
+  }
+  customerAccount = account;
+  showAccountHub();
+}
+
+function accountBackButton(action, label) {
+  return `<button onclick="${action}" class="mb-5 inline-flex items-center gap-2 text-sm text-slate-600 hover:text-slate-900"><i class="fas fa-chevron-left text-xs"></i>${label}</button>`;
+}
+
+function showAccountHub() {
+  const body = document.getElementById('accountBody');
+  if (!body || !customerAccount) return;
+  clearSecurityOtp();
+  accountBodyKind = 'hub';
+  setAccountModalTitle(t('account_title'));
+  body.innerHTML = `
+    <div>
+      <div class="flex items-center justify-between mb-4 pb-4 border-b border-slate-100">
+        <div>
+          <div class="text-xs text-slate-500 mb-0.5">${t('account_email')}</div>
+          <div class="text-sm font-semibold text-slate-900 break-all">${safeHtml(customerAccount.email || '')}</div>
+        </div>
+        <button onclick="signOutAccount()" class="px-3 py-2 text-sm text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50">${t('account_signout')}</button>
+      </div>
+      <nav class="flex flex-col gap-1" aria-label="${t('account_title')}">
+        <button onclick="showAccountOrders()" class="flex items-center justify-between px-3 py-3 text-left text-sm text-slate-700 rounded-lg hover:bg-slate-50">
+          <span class="font-medium">${t('account_orders')}</span>
+          <i class="fas fa-chevron-right text-xs text-slate-400"></i>
+        </button>
+        <button onclick="showAccountProfile()" class="flex items-center justify-between px-3 py-3 text-left text-sm text-slate-700 rounded-lg hover:bg-slate-50">
+          <span class="font-medium">${t('account_profile')}</span>
+          <i class="fas fa-chevron-right text-xs text-slate-400"></i>
+        </button>
+        <button onclick="showAccountSecurity()" class="flex items-center justify-between px-3 py-3 text-left text-sm text-slate-700 rounded-lg hover:bg-slate-50">
+          <span class="font-medium">${t('account_security')}</span>
+          <i class="fas fa-chevron-right text-xs text-slate-400"></i>
+        </button>
+      </nav>
+    </div>`;
+}
+
+function showAccountOrders() {
+  const body = document.getElementById('accountBody');
+  if (!body || !customerAccount) return;
+  accountBodyKind = 'orders';
+  setAccountModalTitle(t('account_orders'));
+  body.innerHTML = `
+    ${accountBackButton('showAccountHub()', t('account_back'))}
+    <div id="accountOrdersList" class="text-center py-3 text-sm text-slate-500">${t('account_loading')}</div>`;
+  loadAccountOrders();
+}
+
+function showAccountProfile() {
+  const body = document.getElementById('accountBody');
+  if (!body || !customerAccount) return;
+  accountBodyKind = 'profile';
+  setAccountModalTitle(t('account_profile'));
+  body.innerHTML = `
+    <div>
+      ${accountBackButton('showAccountHub()', t('account_back'))}
+      <div class="text-xs text-slate-500 mb-0.5">${t('account_email')}</div>
+      <div class="text-sm font-semibold text-slate-900 mb-5 break-all">${safeHtml(customerAccount.email || '')}</div>
+      <div class="text-xs text-slate-500 mb-0.5">${t('account_status')}</div>
+      <div class="text-sm font-semibold text-slate-900">${customerAccount.hasAccount ? t('account_active') : '—'}</div>
+    </div>`;
+}
+
+let securityRegToken = null;
+let securityResendTimer = null;
+function clearSecurityOtp() {
+  securityRegToken = null;
+  if (securityResendTimer) { clearInterval(securityResendTimer); securityResendTimer = null; }
+}
+
+async function showAccountSecurity() {
+  const body = document.getElementById('accountBody');
+  if (!body || !customerAccount) return;
+  clearSecurityOtp();
+  accountBodyKind = 'security';
+  setAccountModalTitle(t('account_security'));
+  body.innerHTML = `${accountBackButton('showAccountHub()', t('account_back'))}<div class="text-sm text-slate-500">${t('account_loading')}</div>`;
+  let status;
+  try { status = await store.getAccountSecurity(customerToken); }
+  catch (error) {
+    if (error && error.kind === 'unauthorized') { clearCustomerSession(); renderAccountSignIn(); return; }
+    if (accountBodyKind === 'security') body.innerHTML = `${accountBackButton('showAccountHub()', t('account_back'))}<p class="text-sm text-red-600">${t('account_unavailable')}</p>`;
+    return;
+  }
+  if (accountBodyKind !== 'security') return;
+  const passwordSet = status.password_set === true;
+  body.innerHTML = `
+    ${accountBackButton('showAccountHub()', t('account_back'))}
+    <div class="space-y-3 max-w-lg">
+      <p class="text-sm text-slate-700">${t('account_code_enabled')}</p>
+      <p class="text-sm text-slate-700">${t(passwordSet ? 'account_password_set' : 'account_password_unset')}</p>
+      <h4 class="font-semibold pt-3">${t(passwordSet ? 'account_change_password' : 'account_set_password')}</h4>
+      ${passwordSet ? `<label class="block text-sm" for="securityCurrentPassword">${t('account_current_password')}</label><input id="securityCurrentPassword" type="password" autocomplete="current-password" class="w-full px-3 py-2 border rounded-lg">` : `
+        <p class="text-sm text-slate-500">${t('account_code_reverify')}</p>
+        <button id="securitySendBtn" onclick="sendSecurityOtp()" class="px-4 py-2 border rounded-lg text-sm">${t('account_code_send')}</button>
+        <label class="block text-sm" for="securityCode">${t('account_security_code')}</label>
+        <input id="securityCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="w-full px-3 py-2 border rounded-lg" disabled>`}
+      <label class="block text-sm" for="securityNewPassword">${t('account_new_password')}</label>
+      <input id="securityNewPassword" type="password" autocomplete="new-password" class="w-full px-3 py-2 border rounded-lg">
+      <label class="block text-sm" for="securityConfirmPassword">${t('account_confirm_password')}</label>
+      <input id="securityConfirmPassword" type="password" autocomplete="new-password" class="w-full px-3 py-2 border rounded-lg">
+      <button id="securitySaveBtn" onclick="saveSecurityPassword(${passwordSet})" class="w-full py-3 bg-slate-900 text-white rounded-lg text-sm">${t('account_save_password')}</button>
+      <p id="securityMessage" role="status" class="text-sm text-red-600 hidden"></p>
+    </div>`;
+}
+
+function securityMessage(key) {
+  const el = document.getElementById('securityMessage');
+  if (el) { el.textContent = t(key); el.classList.remove('hidden'); }
+}
+
+async function sendSecurityOtp() {
+  if (!customerAccount || !customerToken) return;
+  const btn = document.getElementById('securitySendBtn');
+  if (!btn || btn.disabled) return;
+  btn.disabled = true;
+  try {
+    const token = await store.otpRegister(customerAccount.email);
+    if (!token) throw new Error('No registration token');
+    await store.requestOtp(token, customerAccount.email);
+    if (accountBodyKind !== 'security' || !document.getElementById('accountModal').classList.contains('open')) return;
+    securityRegToken = token;
+    const code = document.getElementById('securityCode');
+    if (code) { code.disabled = false; code.focus(); }
+    securityMessage('account_code_sent');
+    let remaining = 60;
+    btn.textContent = `${t('account_code_resend_in')}${remaining}${t('account_code_seconds')}`;
+    securityResendTimer = setInterval(() => {
+      remaining--;
+      if (remaining <= 0) {
+        clearInterval(securityResendTimer); securityResendTimer = null;
+        btn.disabled = false;
+        btn.textContent = t('account_code_resend');
+      } else btn.textContent = `${t('account_code_resend_in')}${remaining}${t('account_code_seconds')}`;
+    }, 1000);
+  } catch (error) {
+    btn.disabled = false;
+    securityMessage(error && error.status === 429 ? 'account_code_rate_limited' : 'account_otp_unavailable');
+  }
+}
+
+async function saveSecurityPassword(passwordSet) {
+  const newer = document.getElementById('securityNewPassword').value;
+  const confirmed = document.getElementById('securityConfirmPassword').value;
+  if (newer !== confirmed) { securityMessage('account_password_mismatch'); return; }
+  if (newer.length < 12 || newer.length > 128) { securityMessage('account_password_length'); return; }
+  const data = { new_password: newer };
+  if (passwordSet) {
+    data.current_password = document.getElementById('securityCurrentPassword').value;
+    if (!data.current_password) { securityMessage('account_password_required'); return; }
+  } else {
+    data.code = document.getElementById('securityCode').value.trim();
+    if (!securityRegToken || !/^[0-9]{6}$/.test(data.code)) { securityMessage('account_code_required'); return; }
+  }
+  const btn = document.getElementById('securitySaveBtn');
+  btn.disabled = true;
+  try {
+    await store.saveAccountPassword(customerToken, data);
+    clearSecurityOtp();
+    showToast(t('account_password_saved'));
+    await showAccountSecurity();
+  } catch (_) {
+    securityMessage('account_password_failed');
+  } finally { btn.disabled = false; }
+}
+
+async function loadAccountOrders() {
+  const listEl = document.getElementById('accountOrdersList');
+  if (!listEl) return;
+  let result;
+  try {
+    result = await store.listMyOrders(customerToken);
+  } catch (error) {
+    if (error && error.kind === 'unauthorized') {
+      clearCustomerSession();
+      renderAccountSignIn();
+      showToast(t('account_token_expired'));
+      return;
+    }
+    listEl.innerHTML = `<div class="text-sm text-slate-500 py-3">${t('account_unavailable')}</div>`;
+    return;
+  }
+  const orders = (result && result.orders) || [];
+  if (!orders.length) {
+    listEl.innerHTML = `<div class="text-sm text-slate-500 py-4">${t('account_no_orders')}</div>`;
+    return;
+  }
+  listEl.innerHTML = orders.map(order => `
+    <div class="flex items-center justify-between py-3 border-b border-slate-100 last:border-b-0">
+      <div class="min-w-0">
+        <div class="text-sm font-medium text-slate-800">#${order.orderNumber != null ? order.orderNumber : ''}</div>
+        <div class="text-xs text-slate-500 mt-0.5">${safeHtml(formatOrderDate(order.createdAt))} · ${safeHtml(orderStatusLabel(order.status))}</div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="text-sm font-semibold text-slate-800">${money(order.total)}</span>
+        <button onclick="openAccountOrder('${safeToken(order.id)}')" class="text-xs px-2.5 py-1.5 border border-slate-200 rounded hover:bg-slate-50">${t('account_view_order')}</button>
+      </div>
+    </div>`).join('');
+}
+
+async function openAccountOrder(orderId) {
+  const body = document.getElementById('accountBody');
+  if (!body) return;
+  accountBodyKind = 'order_detail';
+  body.innerHTML = `<div class="text-center py-2 text-sm text-slate-500">${t('account_loading')}</div>`;
+  let order;
+  try {
+    order = await store.getMyOrder(customerToken, orderId);
+  } catch (error) {
+    if (error && error.kind === 'unauthorized') {
+      clearCustomerSession();
+      renderAccountSignIn();
+      showToast(t('account_token_expired'));
+      return;
+    }
+    order = null;
+  }
+  if (!order) {
+    // Ownership mismatch or missing order → the same honest "not found". It is
+    // indistinguishable on purpose (the server returns 404 for both).
+    body.innerHTML = `
+      <div class="text-center py-6">
+        <p class="text-sm text-slate-500 mb-4">${t('order_not_found')}</p>
+        <button onclick="showAccountOrders()" class="px-4 py-2 text-sm border border-slate-200 rounded-lg hover:bg-slate-50">${t('account_back_to_orders')}</button>
+      </div>`;
+    return;
+  }
+  accountActiveOrder = order;
+  body.innerHTML = accountOrderDetailHtml(order);
+}
+
+// Render an account order's detail reusing the SAME wire shape and helpers as
+// the guest lookup, but with an account-specific back action. The server only
+// ever returns the authenticated customer's own order here.
+function accountOrderDetailHtml(order) {
+  const items = (order.items || []).map(it => `
+    <div class="flex items-center justify-between py-3 border-b border-slate-100 last:border-b-0">
+      <div class="min-w-0">
+        <div class="text-sm text-slate-800">${safeHtml(it.title)}</div>
+        <div class="text-xs text-slate-500 mt-0.5">${t('quantity')} × ${quantityOf(it)}</div>
+      </div>
+      <span class="text-sm font-medium text-slate-800">${money(it.total)}</span>
+    </div>`).join('');
+  const number = order.public_order_number || order.order_number;
+  const addr = order.shipping_address || {};
+  const sectionTitle = (text) => `<h4 class="text-sm font-semibold text-slate-800 mb-3">${text}</h4>`;
+  return `
+    <div>
+      <div class="text-sm text-slate-500 mb-5">${t('order_number')}: ${safeHtml(number)}</div>
+      <section class="mb-6">
+        ${sectionTitle(t('order_items'))}
+        <div class="divide-y divide-slate-100 mb-4">${items}</div>
+        <div class="space-y-3">
+          ${orderField(t('order_status'), safeHtml(orderStatusLabel(order.status)))}
+          ${orderField(t('order_fulfillment_status'), safeHtml(fulfillmentStatusLabel(order.fulfillment_status)))}
+        </div>
+      </section>
+      ${renderShipments(order.fulfillments, sectionTitle)}
+      <section class="mb-6">
+        ${sectionTitle(t('order_shipping_address'))}
+        <div class="space-y-3">
+          ${orderField(t('co_first') + ' / ' + t('co_last'), safeHtml([addr.first_name, addr.last_name].filter(Boolean).join(' ') || '—'))}
+          ${orderField(t('co_address1'), safeHtml(addr.address_1 || '—'))}
+          ${addr.address_2 ? orderField(t('co_address2'), safeHtml(addr.address_2)) : ''}
+          ${orderField(t('co_city') + ' / ' + t('co_province'), safeHtml([addr.city, addr.province].filter(Boolean).join(', ') || '—'))}
+          ${orderField(t('co_postal'), safeHtml(addr.postal_code || '—'))}
+          ${orderField(t('co_country'), safeHtml(addr.country_code ? addr.country_code.toUpperCase() : '—'))}
+        </div>
+      </section>
+      <section class="mb-4">
+        ${sectionTitle(t('order_total'))}
+        <div class="border border-slate-100 rounded-lg divide-y divide-slate-100">
+          <div class="flex items-center justify-between px-4 py-3">
+            <span class="text-sm text-slate-500">${t('order_total')}</span>
+            <span class="text-sm font-semibold">${money(order.total)}</span>
+          </div>
+          ${order.shipping_amount != null ? `<div class="flex items-center justify-between px-4 py-3">
+            <span class="text-sm text-slate-500">${t('order_shipping_method')}</span>
+            <span class="text-sm font-medium">${safeHtml(order.shipping_method || '—')}</span>
+          </div>
+          <div class="flex items-center justify-between px-4 py-3">
+            <span class="text-sm text-slate-500">${t('shipping')}</span>
+            <span class="text-sm font-medium">${money(order.shipping_amount)}</span>
+          </div>` : ''}
+          <div class="flex items-center justify-between px-4 py-3">
+            <span class="text-sm text-slate-500">${t('order_payment_status')}</span>
+            <span class="text-sm font-medium">${safeHtml(paymentStatusLabel(order.payment_status))}</span>
+          </div>
+        </div>
+      </section>
+      <button onclick="showAccountOrders()" class="w-full py-3 bg-slate-900 text-white text-sm font-medium rounded-lg hover:bg-slate-700">${t('account_back_to_orders')}</button>
+    </div>`;
+}
+
+function formatOrderDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+async function signOutAccount() {
+  // Stateless JWT: signing out means discarding the token. We also tell the
+  // server to invalidate any server-side session, best-effort (a network
+  // failure here must not trap the buyer in a signed-in state).
+  const token = customerToken;
+  clearCustomerSession();
+  try { if (token) await store.logout(token); } catch (_) { /* best effort */ }
+  renderAccountSignIn();
+}
+
+function clearCustomerSession() {
+  customerToken = null;
+  customerAccount = null;
+  accountActiveOrder = null;
+  writeCustomerToken(null);
+  updateAccountDot();
+  if (accountRefreshTimer) { clearTimeout(accountRefreshTimer); accountRefreshTimer = null; }
+}
+
+// Keep a signed-in session alive: periodically exchange the still-valid JWT for
+// a fresh one before it expires (Medusa's default lifetime is 1d). On success
+// the new token replaces the old; on failure we simply retry later — an expired
+// token surfaces as 401 on the next real call and is handled there.
+function scheduleTokenRefresh() {
+  if (accountRefreshTimer) clearTimeout(accountRefreshTimer);
+  if (!customerToken) return;
+  const delayMs = 30 * 60 * 1000; // 30 minutes, well inside the 1d lifetime
+  accountRefreshTimer = setTimeout(async () => {
+    const refreshed = await tryRefreshToken();
+    if (refreshed) scheduleTokenRefresh();
+  }, delayMs);
+}
+
+async function tryRefreshToken() {
+  if (!customerToken) return false;
+  try {
+    const fresh = await store.refreshToken(customerToken);
+    if (fresh) { customerToken = fresh; writeCustomerToken(fresh); updateAccountDot(); return true; }
+    return false;
+  } catch (_) {
+    return false;
+  }
+}
+
+// On page load, restore a persisted session if one exists: validate it against
+// the account endpoint, and refresh it if it has lapsed but is still renewably
+// valid. A dead token is cleared so the account icon reflects the real state.
+async function restoreCustomerSession() {
+  const token = readCustomerToken();
+  if (!token) return;
+  customerToken = token;
+  updateAccountDot();
+  try {
+    const account = await store.getCurrentCustomer(customerToken);
+    if (account) {
+      customerAccount = account;
+      scheduleTokenRefresh();
+      return;
+    }
+  } catch (_) { /* fall through to refresh attempt */ }
+  const refreshed = await tryRefreshToken();
+  if (refreshed) {
+    try {
+      const account = await store.getCurrentCustomer(customerToken);
+      if (account) { customerAccount = account; scheduleTokenRefresh(); return; }
+    } catch (_) { /* fall through to clear */ }
+  }
+  clearCustomerSession();
+}
+
 document.getElementById('langSelect').value = lang;
 applyI18n();
-renderCategoryBar();
 renderProducts();
-loadCart();
-updateCart();
+renderCart();
+bootstrap();
+handlePayPalReturn();
+restoreCustomerSession();
 </script>
 
 </body>

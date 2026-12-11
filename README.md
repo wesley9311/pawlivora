@@ -18,6 +18,10 @@ The incomplete second catalog item is preserved in a private local operations
 backup outside the website directory until its English copy, images, per-SKU
 pricing and logistics data have been verified.
 
+店主查看生产服务器、OSS、数据库、备份、凭据边界和最终验收入口时，使用
+[`PRODUCTION_HANDOFF_ZH.md`](PRODUCTION_HANDOFF_ZH.md) 作为中文总索引；该文件不包含
+任何密码、AccessKey 或客户明文。
+
 ## Local development
 
 ```bash
@@ -45,6 +49,34 @@ payment choices, fake order success, published demo credentials and browser-
 stored service tokens. It also runs Node regression tests for catalog loading,
 rendering inputs and prelaunch data boundaries. Pull requests and pushes to `main`
 run the same checks. These checks are not a complete security or legal audit.
+
+## Production showcase operations
+
+The public showcase is deployed as an immutable, allowlisted Git release. The
+server-side [`ops/deploy-static.sh`](ops/deploy-static.sh) script archives only
+the approved storefront files, rejects symlinks and private/runtime paths,
+switches `/srv/pawshop/current` atomically, reloads Nginx only after its config
+passes, runs live HTTPS boundary checks, and restores the preceding release if
+activation fails. It uses only Git, tar, curl and Python from the small static
+server; Node.js and the commerce runtime are not installed on that host.
+
+Approved listing images are served from the same PawLivora release rather than
+from a free third-party image host. The public catalog deliberately uses a
+`prelaunch` availability state and contains neither an unverified stock count
+nor a reference-price discount claim.
+
+The live verifier is intentionally separate from the local test suite:
+
+```bash
+PAWSHOP_HTTPS_ORIGIN=https://pawlivora.com \
+PAWSHOP_HTTP_ORIGIN=http://pawlivora.com \
+npm run verify:production
+```
+
+It requires an exact HTTP-to-HTTPS redirect, security headers, a non-empty
+active public catalog, and `404` responses for the retired admin, dashboard and
+account pages. It does not open checkout, collect customer data, or prove that
+the future commerce backend is ready.
 
 ## Self-hosted commerce migration
 
