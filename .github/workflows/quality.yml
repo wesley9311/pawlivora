@@ -30,10 +30,10 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             _commerce/package-lock.json
-      - run: npm ci --no-audit --no-fund --prefer-offline
+      - run: npm ci --prefer-offline
       - run: npm run build
       - run: npm run check
-      - run: npm ci --prefix _commerce --no-audit --no-fund --prefer-offline
+      - run: npm ci --prefix _commerce --prefer-offline
       - run: npm test --prefix _commerce
       - run: npm run check:types --prefix _commerce
       - run: npm run build:ci --prefix _commerce
