@@ -14,6 +14,7 @@ const {
   parseOrderNumberInput,
   isLookupEmail,
   mapFulfillments,
+  serializeOrderDetail,
 } = require('../src/lib/order-lookup.cjs');
 
 const ROUTE_PATH = path.join(
@@ -242,15 +243,19 @@ test('the internal fulfillment id never crosses the wire', () => {
 
 // ---------- route contract ----------
 
-test('the route serializes fulfillments through the shared mapper', () => {
-  assert.match(routeSource, /mapFulfillments\(order\.fulfillments\)/);
+test('the route serializes through the shared order-detail serializer', () => {
+  assert.match(routeSource, /serializeOrderDetail\(orderDetail\)/);
   assert.match(routeSource, /from '\.\.\/\.\.\/\.\.\/\.\.\/lib\/order-lookup\.cjs'/);
+  const [mapped] = mapFulfillments([fulfillment({ id: 'ful_internal_123' })]);
+  assert.equal('id' in mapped, false);
+  assert.equal(JSON.stringify(mapped).includes('ful_internal_123'), false);
 });
 
-test('the route requests the fulfillment whitelist and nothing else', () => {
-  assert.match(routeSource, /\.\.\.LOOKUP_FULFILLMENT_FIELDS/);
-  // No fulfillment fields are hardcoded in the route: the whitelist is the one
-  // source of truth, so `label_url` cannot slip in via a literal.
+test('the route requests the shared order-detail field whitelist', () => {
+  assert.match(routeSource, /ORDER_DETAIL_FIELDS/);
+  assert.match(routeSource, /fields: ORDER_DETAIL_FIELDS/);
+  // No fulfillment fields are hardcoded in the route: the shared whitelist is
+  // the one source of truth, so `label_url` cannot slip in via a literal.
   const hardcoded = routeSource.match(/'fulfillments\.[a-z_.]*'/g) || [];
   assert.deepEqual(hardcoded, []);
 });
@@ -297,7 +302,17 @@ test('the shared 404 and 503 are the frozen, single failure shapes', () => {
   assert.deepEqual(Object.keys(LOOKUP_SERVICE_UNAVAILABLE_BODY), ['type']);
 });
 
-test('item quantity is defensively serialized, never undefined', () => {
-  // The route's item mapper guards quantity with a finite-number fallback of 1.
-  assert.match(routeSource, /Number\.isFinite\(Number\(item\.quantity\)\)/);
+test('item quantity is defensively serialized by the shared serializer', () => {
+  const payload = serializeOrderDetail({
+    display_id: 1,
+    created_at: '2026-12-11T00:00:00.000Z',
+    status: 'pending',
+    currency_code: 'usd',
+    email: 'buyer@example.com',
+    items: [{ title: 'Synthetic item', quantity: undefined, unit_price: 1, total: 1 }],
+    fulfillments: [],
+    shipping_methods: [],
+  });
+  assert.equal(payload.order.items[0].quantity, 1);
+  assert.equal(payload.order.fulfillments.length, 0);
 });
